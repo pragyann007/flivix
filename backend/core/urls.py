@@ -21,4 +21,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('api/ebooks/', include('ebooks.urls')),
+    path('api/knowledge/', include('knowledge.urls')),
 ]
