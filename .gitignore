@@ -1,33 +1,4 @@
-# Environments
-venv/
-.venv/
-env/
-ENV/
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-
-# Django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-media/
-staticfiles/
-
-# Node
-node_modules/
-dist/
-.next/
-.turbo/
-
-# OS / Editor
-.DS_Store
-Thumbs.db
+.env
+backend/.env
 .vscode/
-.idea/
-*.swp

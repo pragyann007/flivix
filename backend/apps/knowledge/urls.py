@@ -1,7 +1,7 @@
 from django.urls import path
-from .views import KnowledgeAPIView
+from .views import KnowledgeSourceListAPIView
 
 urlpatterns = [
-    path("",KnowledgeAPIView.as_view(),name="knowledge-view")
+    path("",KnowledgeSourceListAPIView.as_view(),name="knowledge-view")
     
 ]

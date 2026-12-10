@@ -1,7 +1,7 @@
 from django.db import models
-
+from pgvector.django import VectorField,HnswIndex
 # Create your models here.
-class KnowledgeSoucre(models.Model):
+class KnowledgeSource(models.Model):
     class SourceType(models.TextChoices):
         TEXT = "text","Text"
         FILE = "file","File"
@@ -16,7 +16,7 @@ class KnowledgeSoucre(models.Model):
     source_type = models.CharField(max_length=16,default=SourceType.TEXT,choices=SourceType)
 
     title = models.CharField(max_length=255,blank=True)
-    raw_test = models.TextField(blank=True)
+    raw_text = models.TextField(blank=True)
     file = models.FileField(upload_to="knowledge_sources/",blank=True,null=True)
     status = models.CharField(max_length=16,choices=Status,default=Status.PENDING)
     error_message = models.TextField(blank=True)
@@ -31,14 +31,17 @@ class KnowledgeSoucre(models.Model):
 
 
 class KnowledgeChunk(models.Model):
-    soucre = models.ForeignKey(
-        KnowledgeSoucre,on_delete=models.CASCADE,related_name="chunks"
+    source = models.ForeignKey(
+        KnowledgeSource,on_delete=models.CASCADE,related_name="chunks"
     )
 
     chunk_index = models.PositiveIntegerField()
     content = models.TextField()
+    embedding = VectorField(dimensions=3072,null=True,blank=True,default=None
+)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["chunk_index"]
+    
         

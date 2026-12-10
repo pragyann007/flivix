@@ -5,10 +5,17 @@ from langchain_core.documents import Document
 from langchain_community.document_loaders import PyMuPDFLoader, Docx2txtLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai.embeddings import GoogleGenerativeAIEmbeddings
+from dotenv import load_dotenv
+load_dotenv()  # Load environment variables from .env file
+import os
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 TEMP_DIR = BASE_DIR / "temp"
-embeding_model = GoogleGenerativeAIEmbeddings()
+
+embeding_model = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
+    api_key=os.getenv("GOOGLE_API_KEY")
+)
 
 def process_file(uploaded_file: UploadedFile) -> Path:
     """Streams an uploaded file into backend/temp and returns its Path."""
@@ -65,10 +72,12 @@ def split_into_chunks(documents: list[Document]) -> list[Document]:
         chunk_overlap=200,
         add_start_index=True,
     )
-    chunks =  splitter.split_documents(documents=documents)
+    return splitter.split_documents(documents=documents)
 
+
+def embed_chunks(chunks: list[Document]) -> list[list[float]]:
     texts = [chunk.page_content for chunk in chunks]
-
     return embeding_model.embed_documents(texts=texts)
+
 
 
