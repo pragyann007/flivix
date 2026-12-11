@@ -6,8 +6,11 @@ from rest_framework.parsers import FormParser,JSONParser,MultiPartParser
 from .models import KnowledgeSource,KnowledgeChunk
 from .service import process_file,extract_text_from_file,split_into_chunks,embed_chunks
 from langchain_core.documents import Document
+from .persona_service import sync_digital_persona
+import logging
 
-
+logger = logging.getLogger(__name__)
+DEFAULT_USER_ID = 2
 # Create your views here.
 
 def chunk_text(text,chunk_size=1000):
@@ -45,39 +48,44 @@ class KnowledgeSourceListAPIView(APIView):
                 raw_text=raw_text,
                 status=KnowledgeSource.Status.PROCESSING,
             )
-
             try:
                 doc = Document(
                     page_content=raw_text,
                     metadata={"source": source.title or "Unknown"},
                 )
-
                 chunks = split_into_chunks([doc])
-
                 embeddings = embed_chunks(chunks=chunks)
-                
+
+                if len(chunks) != len(embeddings):
+                    raise ValueError("Chunk count and embedding count mismatch.")
 
                 KnowledgeChunk.objects.bulk_create(
-                        [
-                            KnowledgeChunk(
-                                source=source,
-                                chunk_index=i,
-                                content=text_piece.page_content,
-                                embedding=vector,
-                            )
-                            for i, (text_piece, vector) in enumerate(zip(chunks, embeddings))
-                        ]
+                    [
+                        KnowledgeChunk(
+                            source=source,
+                            chunk_index=i,
+                            content=chunk.page_content,
+                            embedding=vector,
+                        )
+                        for i, (chunk, vector) in enumerate(zip(chunks, embeddings))
+                    ]
                 )
 
                 source.chunk_count = len(chunks)
-                source.status = KnowledgeSource.Status.READY  # Fixed '=-' typo
+                source.status = KnowledgeSource.Status.READY
                 source.error_message = ""
+                source.save(update_fields=["chunk_count", "status", "error_message"])
+
+                try:
+                    sync_digital_persona(raw_text, user_id=DEFAULT_USER_ID)
+                except Exception:
+                    logger.exception("Failed syncing digital persona for source %s", source.pk)
+
             except Exception as exc:
                 source.status = KnowledgeSource.Status.FAILED
                 source.error_message = str(exc)
-
-            source.save(update_fields=["chunk_count", "status", "error_message"])
-            created_sources.append(source)
+                source.save(update_fields=["status", "error_message"])
+        created_sources.append(source)
 
         files = request.FILES.getlist("files")
 

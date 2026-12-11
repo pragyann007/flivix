@@ -1,5 +1,6 @@
 from django.db import models
 from pgvector.django import VectorField,HnswIndex
+from django.contrib.auth.models import User
 # Create your models here.
 class KnowledgeSource(models.Model):
     class SourceType(models.TextChoices):
@@ -45,3 +46,8 @@ class KnowledgeChunk(models.Model):
         ordering = ["chunk_index"]
     
         
+
+class DigitalPersona(models.Model):
+    current_persona = models.CharField(blank=True)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,related_name="digital_persona")
+
