@@ -76,14 +76,24 @@ class EbookChapter(models.Model):
 
 class ChapterBlock(models.Model):
     class BlockType(models.TextChoices):
+        # Core Narrative & Emphasis
         PROSE = "prose", _("Prose")
-        MIND_MAP = "mind_map", _("Mind Map")
-        CHART = "chart", _("Chart")
-        DIAGRAM = "diagram", _("Diagram")
-        CALLOUT = "callout", _("Callout")
-        CODE = "code", _("Code")
-        ICON = "icon", _("Icon")
-        IMAGE = "image", _("Image")
+        QUOTE = "quote", _("Pull Quote")
+        CALLOUT = "callout", _("Callout Box")
+
+        # High-Impact Visual Anchors (Breaks up walls of text)
+        STAT_HIGHLIGHT = "stat_highlight", _("Stat / KPI Highlight")
+        COMPARISON = "comparison", _("Comparison Grid (Do vs Don't / Before vs After)")
+        TIMELINE = "timeline", _("Step-by-Step Timeline")
+        CHECKLIST = "checklist", _("Action Checklist / Protocol")
+        ICON_GRID = "icon_grid", _("Feature / Concept Card Grid")
+        TABLE = "table", _("Structured Data Table")
+
+        # Diagrams, Data & Media
+        DIAGRAM = "diagram", _("Diagram / Mind Map (Mermaid or SVG)")
+        CHART = "chart", _("Data Chart")
+        CODE = "code", _("Code Snippet")
+        IMAGE = "image", _("Editorial Image / Illustration")
 
     chapter = models.ForeignKey(
         EbookChapter, on_delete=models.CASCADE, related_name="chapter_blocks"

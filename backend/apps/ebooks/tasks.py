@@ -1,10 +1,16 @@
 from celery import shared_task
 import time
+from .models import Ebook
+from .services import generate_ebook
 
 
 @shared_task
-def test_task(test_param):
-    # Simulate a long-running task
-    time.sleep(15)
+def generate_ebook_task(ebook_id):
+
+   ebook = Ebook.objects.get(id=ebook_id)
    
-    print(f"Test task executed successfully with parameter: {test_param}")
+   ebook.status = Ebook.Status.DRAFTING
+   ebook.save()
+   
+   
+   generate_ebook(ebook_data=ebook)
