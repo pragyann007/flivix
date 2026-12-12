@@ -2,129 +2,98 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --color-paper: #FBF9F4;
+  --color-paper-low: #F5F3EE;
+  --color-paper-mid: #F0EEE9;
+  --color-paper-high: #EAE8E3;
+  --color-paper-highest: #E4E2DD;
+  --color-paper-white: #FFFFFF;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --color-ink: #1B1C19;
+  --color-ink-muted: #474743;
+  --color-ink-subtle: #C8C6C2;
+  --color-ink-dark-bg: #131411;
+
+  --color-crimson: #93000B;
+  --color-crimson-hover: #B91C1C;
+
+  --color-ochre: #904D00;
+  --color-ochre-bright: #FE932C;
+  --color-ochre-wash: #FEF3C7;
+
+  --color-cobalt: #00497F;
+  --color-cobalt-bright: #0061A6;
+
+  --color-press-green: #166534;
+  --color-press-green-wash: #DCFCE7;
+
+  --color-background: #FBF9F4;
+  --color-foreground: #1B1C19;
+  --color-border: #1B1C19;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
-    @apply font-sans;
+    background-color: #FBF9F4;
+    color: #1B1C19;
+    font-family: var(--font-poppins), system-ui, sans-serif;
+  }
+
+  * {
+    border-color: #1B1C19;
+  }
+}
+
+/* Editorial drafting grid background for printshop accent sections */
+.bg-press-grid {
+  background-image:
+    linear-gradient(to right, rgba(27, 28, 25, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 28, 25, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-press-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(251, 249, 244, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 249, 244, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Mechanical brutalist press shadow helpers */
+.press-shadow {
+  box-shadow: 4px 4px 0px #1B1C19;
+}
+
+.press-shadow-lg {
+  box-shadow: 6px 6px 0px #1B1C19;
+}
+
+.press-shadow-crimson {
+  box-shadow: 4px 4px 0px #93000B;
+}
+
+.press-btn {
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 120ms ease-out;
+  box-shadow: 4px 4px 0px #1B1C19;
+}
+
+.press-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #1B1C19;
+}
+
+.press-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #1B1C19;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-btn {
+    transition: none;
   }
 }
