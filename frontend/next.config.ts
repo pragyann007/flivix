@@ -1,10 +1,33 @@
 import type { NextConfig } from "next";
 
+const apiTarget =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+  return [
+    {
+      source: "/api/knowledge",
+      destination: `${apiTarget}/api/knowledge/`,
+    },
+    {
+      source: "/api/knowledge/",
+      destination: `${apiTarget}/api/knowledge/`,
+    },
+    {
+      source: "/api/knowledge/:id",
+      destination: `${apiTarget}/api/knowledge/:id/`,
+    },
+    {
+      source: "/api/knowledge/:id/",
+      destination: `${apiTarget}/api/knowledge/:id/`,
+    },
+  ];
+},
   turbopack: {
     rules: {
       "*.css": {

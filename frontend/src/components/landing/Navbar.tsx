@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 export function Navbar() {
@@ -63,8 +64,14 @@ export function Navbar() {
           </a>
         </nav>
 
-        {/* Brutalist Press CTA */}
+        {/* Brutalist Press CTAs */}
         <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="hidden sm:inline-flex items-center justify-center border-2 border-[#1B1C19] bg-[#FFFFFF] px-3.5 py-2 font-mono text-[12px] font-semibold uppercase tracking-wider text-[#1B1C19] transition-colors hover:bg-[#F5F3EE]"
+          >
+            Studio Login
+          </Link>
           <a
             href="#pricing"
             className="press-btn inline-flex items-center justify-center gap-2 border-2 border-[#1B1C19] bg-[#93000B] px-4 py-2 font-sans text-[13px] font-semibold text-white hover:bg-[#B91C1C]"

@@ -1,0 +1,207 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { BookOpen, Database, Lock, LogOut, Sparkles, X } from "lucide-react";
+import { AuthSession, logout } from "@/lib/auth";
+
+export type StudioNavSection = "knowledge" | "persona";
+
+interface StudioSidebarProps {
+  session: AuthSession;
+  activeSection: StudioNavSection;
+  onSelectSection: (section: StudioNavSection) => void;
+  totalSources: number;
+  totalChunks: number;
+  personaSynced: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export function StudioSidebar({
+  session,
+  activeSection,
+  onSelectSection,
+  totalSources,
+  totalChunks,
+  personaSynced,
+  mobileOpen,
+  onCloseMobile,
+}: StudioSidebarProps) {
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/login");
+  };
+
+  const sidebarContent = (
+    <div className="flex h-full w-[240px] flex-col justify-between border-r-2 border-[#1B1C19] bg-[#F5F3EE]">
+      <div>
+        {/* Brand Header Block */}
+        <div className="flex h-16 items-center justify-between border-b-2 border-[#1B1C19] px-4">
+          <Link href="/" className="group flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center border-2 border-[#1B1C19] bg-[#93000B] font-display text-lg font-bold text-white shadow-[2px_2px_0px_#1B1C19] transition-transform duration-100 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
+              F
+            </div>
+            <div>
+              <div className="font-display text-lg font-bold leading-none text-[#1B1C19]">
+                Flivix
+              </div>
+              <div className="mt-1 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-[#474743]">
+                PRESS STUDIO
+              </div>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation drawer"
+            className="cursor-pointer p-1 text-[#1B1C19] lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Studio Navigation Stages */}
+        <div className="px-3.5 pt-5">
+          <div className="mb-2.5 px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#474743]">
+            01–03 STUDIO FLOW
+          </div>
+
+          <nav aria-label="Studio workspace stages" className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection("knowledge");
+                onCloseMobile();
+              }}
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+                activeSection === "knowledge"
+                  ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
+                  : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
+              <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
+                <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>01 · Knowledge Base</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection("persona");
+                onCloseMobile();
+              }}
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+                activeSection === "persona"
+                  ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
+                  : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
+              <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>02 · Digital Persona</span>
+              </span>
+            </button>
+
+            {/* Disabled Ebook Studio */}
+            <div className="flex w-full cursor-not-allowed items-center justify-between border-2 border-[#1B1C19]/40 bg-[#EAE8E3] px-3 py-2.5 text-[#474743]">
+              <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
+                <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>03 · Ebook Studio</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#904D00] bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#78350F]">
+                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                SOON
+              </span>
+            </div>
+          </nav>
+        </div>
+
+        {/* Live Studio Telemetry Mini-Card */}
+        <div className="mx-3.5 mt-6 border-2 border-[#1B1C19] bg-[#FFFFFF] p-3.5 shadow-[3px_3px_0px_#1B1C19]">
+          <div className="border-b border-[#E4E2DD] pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#00497F]">
+            STUDIO TELEMETRY
+          </div>
+          <dl className="mt-2.5 space-y-2 font-mono text-[11px]">
+            <div className="flex items-center justify-between">
+              <dt className="text-[#474743]">Total Sources</dt>
+              <dd className="font-semibold text-[#1B1C19] tabular-nums">
+                {totalSources}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-[#474743]">Indexed Chunks</dt>
+              <dd className="font-semibold text-[#1B1C19] tabular-nums">
+                {totalChunks}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-[#474743]">Persona Status</dt>
+              <dd
+                className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
+                  personaSynced || totalSources > 0
+                    ? "border-[#166534] bg-[#DCFCE7] text-[#14532D]"
+                    : "border-[#904D00] bg-[#FEF3C7] text-[#78350F]"
+                }`}
+              >
+                {personaSynced || totalSources > 0 ? "SYNCED" : "PENDING"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      {/* Bottom Creator Profile Dock */}
+      <div className="border-t-2 border-[#1B1C19] bg-[#F0EEE9] p-3.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#1B1C19] bg-[#1B1C19] font-display text-base font-bold text-[#FBF9F4]">
+            {session.username.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-sans text-xs font-semibold text-[#1B1C19]">
+              {session.username}
+            </div>
+            <div className="font-mono text-[10px] text-[#474743]">
+              USER_ID: {session.userId}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1B1C19] shadow-[2px_2px_0px_#1B1C19] transition-colors hover:bg-[#FFDAD6] hover:text-[#93000A]"
+        >
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>LOG OUT</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Fixed Rail */}
+      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:shrink-0">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Collapsible Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            onClick={onCloseMobile}
+            className="fixed inset-0 bg-[#1B1C19]/50"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 h-full">{sidebarContent}</div>
+        </div>
+      )}
+    </>
+  );
+}
