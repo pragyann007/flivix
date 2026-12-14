@@ -79,5 +79,9 @@ def embed_chunks(chunks: list[Document]) -> list[list[float]]:
     texts = [chunk.page_content for chunk in chunks]
     return embeding_model.embed_documents(texts=texts)
 
+def embed_query(query:str)->list[list[float]]:
+    
+    return embeding_model.embed_documents(texts=query)
+
 
 

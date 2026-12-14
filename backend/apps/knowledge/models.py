@@ -16,6 +16,7 @@ class KnowledgeSource(models.Model):
 
     source_type = models.CharField(max_length=16,default=SourceType.TEXT,choices=SourceType)
 
+    user = models.ForeignKey(User,on_delete=models.CASCADE,related_name="knowledge_source")
     title = models.CharField(max_length=255,blank=True)
     raw_text = models.TextField(blank=True)
     file = models.FileField(upload_to="knowledge_sources/",blank=True,null=True)
