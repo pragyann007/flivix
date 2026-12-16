@@ -3,7 +3,10 @@ from apps.ebooks.models import Ebook
 from apps.knowledge.models import DigitalPersona,KnowledgeChunk,KnowledgeSource
 from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
-
+from ai_models import outline_generate_model
+from langchain_core.prompts import ChatPromptTemplate
+from prompts.ebook_generate import CREATE_OUTLINE_PROMPT
+from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
 def context_node(state:EbookGraphState):
     """Prepeares and updates the state with the latest user query based data with all tyhe ocntext and sources.
     It is like a retrival phase in rag system
@@ -38,7 +41,52 @@ def context_node(state:EbookGraphState):
 
 
 
+
+
+# model for generations
     
-    
-    
-    
+def outline_node(state: EbookGraphState):
+    """Generates a structured book outline, saves metadata to Ebook, and creates pending EbookChapter rows."""
+    target_pages = state.get("target_pages") or 10
+
+    chain = (
+        ChatPromptTemplate.from_messages([
+            ("system", CREATE_OUTLINE_PROMPT),
+            ("user", "Please create an outline for the ebook."),
+        ])
+        | outline_generate_model
+    )
+
+    response = chain.invoke({
+        "target_pages": target_pages,
+        "users_ask": state["user_prompt"],
+        "users_view": state.get("retrieved_context_summary", ""),
+        "source": state.get("source", ""),
+        "users_persona": state.get("persona_summary", ""),
+    })
+
+    ebook = Ebook.objects.get(pk=state["ebook_id"])
+    ebook.title = response.book_title
+    ebook.short_description = response.short_description
+    ebook.actual_pages = response.actual_pages
+    ebook.outline = [item.model_dump() for item in response.outline]
+    ebook.save()
+
+    # Avoid duplicate chapters if this node ever replays for the same ebook
+    ebook.chapters.all().delete()
+    EbookChapter.objects.bulk_create([
+        EbookChapter(
+            ebook=ebook,
+            name=res.title,
+            order=res.order,
+            status=EbookChapter.Status.PENDING,
+        )
+        for res in response.outline
+    ])
+
+    return {
+        "stage": "outline_ready",
+        "actual_pages": response.actual_pages,
+        "total_chapters": response.total_chapters,
+        "current_chapter_order": 1,
+    }
