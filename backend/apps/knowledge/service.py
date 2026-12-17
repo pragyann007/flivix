@@ -79,9 +79,17 @@ def embed_chunks(chunks: list[Document]) -> list[list[float]]:
     texts = [chunk.page_content for chunk in chunks]
     return embeding_model.embed_documents(texts=texts)
 
-def embed_query(query:str)->list[list[float]]:
+def embed_query(query:str)->list[float]:
     
-    return embeding_model.embed_documents(texts=query)
+    if hasattr(embeding_model,"embed_query"):
+        vector =  embeding_model.embed_query(text=query)
+    
+    else:
+        
+    
+        vetcor =  embeding_model.embed_documents([query])[0]
+    
+    return [float(x) for x in vector]
 
 
 

@@ -46,8 +46,8 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
     # Third party apps
     'rest_framework',
-    'ebooks',
-    'knowledge'
+    'apps.ebooks',
+    'apps.knowledge',
 ]
 
 MIDDLEWARE = [

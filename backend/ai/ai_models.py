@@ -1,7 +1,7 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
-from schemas.output_schemas import OutlineSchema
+from ai.schemas.output_schemas import OutlineSchema
 
-llm = ChatGoogleGenerativeAI()
+llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
 
 outline_generate_model = llm.with_structured_output(OutlineSchema)
 

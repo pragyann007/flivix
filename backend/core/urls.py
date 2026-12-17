@@ -20,6 +20,6 @@ from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
-    path('api/ebooks/', include('ebooks.urls')),
-    path('api/knowledge/', include('knowledge.urls')),
+    path('api/ebooks/', include('apps.ebooks.urls')),
+    path('api/knowledge/', include('apps.knowledge.urls')),
 ]

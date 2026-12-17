@@ -1,25 +1,28 @@
-from graphs.state import EbookGraphState
+from ai.graphs.state import EbookGraphState
 from apps.ebooks.models import Ebook
 from apps.knowledge.models import DigitalPersona,KnowledgeChunk,KnowledgeSource
 from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
-from ai_models import outline_generate_model
+from ai.ai_models import outline_generate_model
 from langchain_core.prompts import ChatPromptTemplate
-from prompts.ebook_generate import CREATE_OUTLINE_PROMPT
-from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
+from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT
+
 def context_node(state:EbookGraphState):
+    
     """Prepeares and updates the state with the latest user query based data with all tyhe ocntext and sources.
     It is like a retrival phase in rag system
 
     """
+    from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
     ebook_id = state["ebook_id"]
     user_id = state["user_id"]    
 
     user_persona = DigitalPersona.objects.filter(user__id = user_id).first()
     
-    ebook = Ebook.objects.get(pk=ebook_id)
+    # ebook = Ebook.objects.get(pk=ebook_id)
 
-    user_prompt = ebook.prompt
+    # user_prompt = ebook.prompt
+    user_prompt = state["user_prompt"]
     
     query = embed_query(user_prompt)
     
@@ -47,6 +50,7 @@ def context_node(state:EbookGraphState):
     
 def outline_node(state: EbookGraphState):
     """Generates a structured book outline, saves metadata to Ebook, and creates pending EbookChapter rows."""
+    from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
     target_pages = state.get("target_pages") or 10
 
     chain = (
@@ -60,7 +64,7 @@ def outline_node(state: EbookGraphState):
     response = chain.invoke({
         "target_pages": target_pages,
         "users_ask": state["user_prompt"],
-        "users_view": state.get("retrieved_context_summary", ""),
+        "users_view": state.get("retreived_context_summary", ""),
         "source": state.get("source", ""),
         "users_persona": state.get("persona_summary", ""),
     })

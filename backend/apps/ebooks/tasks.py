@@ -5,7 +5,7 @@ from .services import generate_ebook
 
 
 @shared_task
-def generate_ebook_task(ebook_id):
+def generate_ebook_task(ebook_id,user_id):
 
    ebook = Ebook.objects.get(id=ebook_id)
    
@@ -13,4 +13,4 @@ def generate_ebook_task(ebook_id):
    ebook.save()
    
    
-   generate_ebook(ebook_data=ebook)
+   generate_ebook(ebook_data=ebook,user_id=user_id)
