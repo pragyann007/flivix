@@ -77,6 +77,13 @@ TEMPLATES = [
     },
 ]
 
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/2",
+    }
+}
+
 WSGI_APPLICATION = 'core.wsgi.application'
 
 import dj_database_url

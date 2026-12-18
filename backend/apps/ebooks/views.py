@@ -52,6 +52,7 @@ class EbookView(APIView):
             status = Ebook.Status.QUEUED,
         )
         
+        
         transaction.on_commit(lambda:generate_ebook_task.delay(ebook.id,3)) 
         
        
