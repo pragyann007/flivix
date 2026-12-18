@@ -1,6 +1,7 @@
 from ai.graphs.ebook_generation_builder import graph
 from ai.graphs.state import EbookGraphState
-def generate_ebook(ebook_data,user_id):
+from tasks import woker_sio
+def generate_ebook(ebook_data,user_id,room_id):
     
     initial_state = EbookGraphState(
         ebook_id=ebook_data.id,
@@ -12,6 +13,8 @@ def generate_ebook(ebook_data,user_id):
         
     )
     res = graph.invoke(initial_state)
+    
+    
     
     print("OUTPUT IS",res)
     

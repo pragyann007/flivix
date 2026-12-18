@@ -1,5 +1,6 @@
 import socketio
-
+from channels.db import database_sync_to_async
+from apps.ebooks.models import Ebook
 REDIS_URI = "redis://localhost:6379/0"
 
 mgr= socketio.AsyncRedisManager(REDIS_URI)
@@ -22,18 +23,34 @@ async def connect(sid,environ):
     await sio.emit("welcome",{"msg":"Connected to Django Socket!"},to=sid)
 
 
+@database_sync_to_async
+def get_ebook_snapshot(ebook_id):
+  try:
+    ebook = Ebook.objects.get(id=ebook_id)
+    return {
+        "ebook_id": ebook.id,
+        "status": ebook.status,
+        "title": ebook.title,
+    }
+  except Ebook.DoesNotExist:
+    return None
 
-@sio.on("join_job")
-async def on_join_job(sid,data):
+@sio.on("join_ebook_room")
+async def handle_join_ebook_room(sid,data):
     
-    job_id = data["job_id"]
+    ebook_id = data.get("ebook_id")
 
-    await sio.enter_room(sid=sid,room=job_id)
+    if not ebook_id:
+        return 
 
-    await sio.emit("status",{
-        "msg":f"Joined room {job_id}"
-    },to=sid)
+    room_id = f"room_{ebook_id}"
     
+    await sio.enter_room(sid=sid,room=room_id)
     
-    
+    snapshot = await get_ebook_snapshot(ebook_id=ebook_id)
+
+    if snapshot:
+        await sio.emit("room_joined",snapshot,to=sid)
+        
+
     
