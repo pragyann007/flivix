@@ -1,8 +1,16 @@
 import socketio
 
+REDIS_URI = "redis://localhost:6379/0"
+
+mgr= socketio.AsyncRedisManager(REDIS_URI)
+
+
+
+
 sio = socketio.AsyncServer(
     async_mode = "asgi",
-    cors_allowed_origin = "*"
+    cors_allowed_origin = "*",
+    client_manager=mgr
 
 )
 
@@ -13,19 +21,21 @@ async def connect(sid,environ):
 
     await sio.emit("welcome",{"msg":"Connected to Django Socket!"},to=sid)
 
-@sio.on("generate")
-async def handle_generate(sid,data):
-    room_id = "skdkddk"
 
-    await sio.enter_room(sid=sid,room=room_id)
 
-    await sio.emit("status-update",{"info":"PENDING"},room=room_id)
+@sio.on("join_job")
+async def on_join_job(sid,data):
     
-@sio.event
-async def disconnect(sid):
-    print("DISCONNECTED")
-    
+    job_id = data["job_id"]
 
+    await sio.enter_room(sid=sid,room=job_id)
+
+    await sio.emit("status",{
+        "msg":f"Joined room {job_id}"
+    },to=sid
+                   
+                   
+                   )
     
     
     
