@@ -2,11 +2,7 @@ from celery import shared_task
 import time
 from .models import Ebook
 from .services import generate_ebook
-import socketio
 
-REDIS_URL = "redis://localhost:6379/0"
-
-woker_sio = socketio.RedisManager(url=REDIS_URL,write_only=True)
 
 
 
