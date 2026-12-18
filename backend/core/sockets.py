@@ -32,10 +32,8 @@ async def on_join_job(sid,data):
 
     await sio.emit("status",{
         "msg":f"Joined room {job_id}"
-    },to=sid
-                   
-                   
-                   )
+    },to=sid)
+    
     
     
     

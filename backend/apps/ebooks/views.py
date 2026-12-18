@@ -8,6 +8,8 @@ from knowledge.service import process_file,extract_text_from_file
 from django.db import transaction
 from .models import Ebook
 from .tasks import generate_ebook_task
+from core.sockets import sio
+from asgiref.sync import async_to_sync
 
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
@@ -20,6 +22,9 @@ class EbookView(APIView):
 
         if not prompt :
             return Response({"message":"Prompt must be given to generate ebooks"},status=status.HTTP_400_BAD_REQUEST)
+
+        socket_id = request.data.get("socket_id")
+
 
         resources_files = request.FILES.getlist("files")
 
@@ -42,19 +47,31 @@ class EbookView(APIView):
 
         context_resources_text = "\n\n".join(context_resources) 
         
-        ebook = Ebook.objects.create(
-            user_id = 1 ,
-            title = request.data.get("title",""),
-            short_description = request.data.get("short_description",""),
-            prompt = prompt,
-            source_context = context_resources_text,
-            desired_pages = request.data.get("desired_pages",10),
-            status = Ebook.Status.QUEUED,
-        )
+        with transaction.atomic():
+            
         
-        
-        transaction.on_commit(lambda:generate_ebook_task.delay(ebook.id,3)) 
-        
+            ebook = Ebook.objects.create(
+                user_id = 1 ,
+                title = request.data.get("title",""),
+                short_description = request.data.get("short_description",""),
+                prompt = prompt,
+                source_context = context_resources_text,
+                desired_pages = request.data.get("desired_pages",10),
+                status = Ebook.Status.QUEUED,
+            )
+            
+            room_id = f"room_{ebook.id}"
+            
+            if socket_id:
+
+                async_to_sync(sio.enter_room(sid=socket_id,room=room_id))
+                
+
+
+            
+            
+            transaction.on_commit(lambda:generate_ebook_task.delay(ebook.id,3)) 
+            
        
 
         
