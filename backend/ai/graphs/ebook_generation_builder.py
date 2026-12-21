@@ -6,6 +6,7 @@ django.setup()
 
 from pathlib import Path
 from langgraph.graph import START,END,StateGraph
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from ai.graphs.state import EbookGraphState
 from typing import Annotated
 
@@ -29,9 +30,17 @@ builder.add_edge("outline_generate_node",END)
 # Build and Compile Graph
 graph = builder.compile()
 
-
+def get_ebook_graph(checkpointer:BaseCheckpointSaver):
+    return builder.compile(checkpointer=checkpointer)
 
 
 if __name__ == "__main__":
-    graph.get_graph().draw_mermaid_png(output_file_path="debug_ebook_graph.png")
+    import os
+    import django
+
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
+    django.setup()
+
+    debug_graph = get_ebook_graph()
+    debug_graph.get_graph().draw_mermaid_png(output_file_path="debug_ebook_graph.png")
     print("Debug graph generated.")

@@ -1,51 +1,74 @@
-from ai.graphs.ebook_generation_builder import graph
-from ai.graphs.state import EbookGraphState
-from ai.graphs.state import EbookGraphState
+import asyncio
+from urllib.parse import quote_plus
+from django.conf import settings
 from asgiref.sync import sync_to_async
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+from ai.graphs.ebook_generation_builder import get_ebook_graph
+from ai.graphs.state import EbookGraphState
 from sockets.emitter import woker_sio
 from .models import Ebook
-import asyncio
 
+TRACKED_NODES = {"context_generate_node", "outline_generate_node"}
 
-async def _stream_ebook_graph(initial_state,config,room_id,ebook_id):
-    
-    async for event in graph.astream_events(initial_state,config=config,version="v2"):
-        kind = event["event"]
+def get_django_pg_uri() -> str:
+    db = settings.DATABASES["default"]
+    user = quote_plus(str(db.get("USER", "")))
+    password = quote_plus(str(db.get("PASSWORD", "")))
+    host = db.get("HOST") or "localhost"
+    port = db.get("PORT") or "5432"
+    name = db["NAME"]
+    return f"postgresql://{user}:{password}@{host}:{port}/{name}"
 
-        if kind == "on_chain_start":
-            node_name = event.get("name")
+async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
+    db_uri = get_django_pg_uri()
 
-            if node_name in ():
-                woker_sio.emit("ebook_step",{"ebook_id":ebook_id,"node":node_name,"status":"running"},room = room_id)
-        
-    state_snapshot = await graph.aget_state(config=config)
+    # AsyncPostgresSaver is required because we use astream_events & aget_state
+    async with AsyncPostgresSaver.from_conn_string(db_uri) as checkpointer:
+        graph = get_ebook_graph(checkpointer=checkpointer)
 
-    if state_snapshot.next :
-        await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-        status=Ebook.Status.WAITING_APPROVAL
-    )
-        
-        interrupt_payload = (
-            state_snapshot.tasks[0].interrupts[0].value if state_snapshot.tasks and state_snapshot.tasks[0].interrupts else {}
-        )
-        
-        woker_sio.emit("hitl_required",{"ebook_id":ebook_id,"payload":interrupt_payload},room=room_id)
+        async for event in graph.astream_events(initial_state, config=config, version="v2"):
+            kind = event["event"]
 
-    else:
-        await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-        status=Ebook.Status.COMPLETED
-    )
-        woker_sio.emit(
-            "ebook_completed",
-            {"ebook_id": ebook_id, "status": "COMPLETED"},
-            room=room_id,
-        )
+            if kind == "on_chain_start":
+                node_name = event.get("name")
+                if node_name in TRACKED_NODES:
+                    woker_sio.emit(
+                        "ebook_step",
+                        {"ebook_id": ebook_id, "node": node_name, "status": "running"},
+                        room=room_id,
+                    )
 
+        state_snapshot = await graph.aget_state(config=config)
 
-def generate_ebook(ebook_data,user_id,room_id):
-    thread_id =  f"ebook_{ebook_data.id}"
+        if state_snapshot.next:
+            await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
+                status=Ebook.Status.WAITING_APPROVAL
+            )
+            interrupt_payload = (
+                state_snapshot.tasks[0].interrupts[0].value
+                if state_snapshot.tasks and state_snapshot.tasks[0].interrupts
+                else {}
+            )
+            woker_sio.emit(
+                "hitl_required",
+                {"ebook_id": ebook_id, "payload": interrupt_payload},
+                room=room_id,
+            )
+        else:
+            await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
+                status=Ebook.Status.COMPLETED
+            )
+            woker_sio.emit(
+                "ebook_completed",
+                {"ebook_id": ebook_id, "status": "COMPLETED"},
+                room=room_id,
+            )
+
+def generate_ebook(ebook_data, user_id, room_id):
+    thread_id = f"ebook_{ebook_data.id}"
     config = {"configurable": {"thread_id": thread_id}}
-    
+
     initial_state = EbookGraphState(
         ebook_id=ebook_data.id,
         user_id=user_id,
@@ -53,10 +76,8 @@ def generate_ebook(ebook_data,user_id,room_id):
         user_prompt=ebook_data.prompt,
         source=ebook_data.source_context,
         target_pages=ebook_data.desired_pages,
-        stage="init"
-        
+        stage="init",
     )
     asyncio.run(
-      _stream_ebook_graph(initial_state, config, room_id, ebook_data.id)
-  )
- 
+        _stream_ebook_graph(initial_state, config, room_id, ebook_data.id)
+    )
