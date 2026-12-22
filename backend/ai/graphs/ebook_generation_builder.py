@@ -43,4 +43,4 @@ if __name__ == "__main__":
 
     debug_graph = get_ebook_graph()
     debug_graph.get_graph().draw_mermaid_png(output_file_path="debug_ebook_graph.png")
-    print("Debug graph generated.")
+  
