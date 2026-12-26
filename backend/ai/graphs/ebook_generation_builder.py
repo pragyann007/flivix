@@ -11,7 +11,7 @@ from ai.graphs.state import EbookGraphState
 from typing import Annotated
 
 
-from ai.nodes.ebooks_generation_nodes import  context_node,outline_node
+from ai.nodes.ebooks_generation_nodes import  context_node,outline_node,chapter_node,human_feedback_node,conditional_router_after_outline
 
 builder = StateGraph(EbookGraphState)
 
@@ -19,12 +19,24 @@ builder = StateGraph(EbookGraphState)
 # Add nodes
 builder.add_node("context_generate_node",context_node)
 builder.add_node("outline_generate_node",outline_node)
+builder.add_node("chapter_node",chapter_node)
+builder.add_node("human_feedback_node",human_feedback_node)
 
 # Add edges
-builder.add_edge(START,"context_generate_node")
-builder.add_edge("context_generate_node","outline_generate_node")
-builder.add_edge("outline_generate_node",END)
-
+builder.add_edge(START, "context_generate_node")
+builder.add_edge("context_generate_node", "outline_generate_node")
+builder.add_edge("outline_generate_node", "human_feedback_node")
+builder.add_conditional_edges(
+    "human_feedback_node",
+    conditional_router_after_outline,
+    {
+        "revise": "outline_generate_node",
+        "approve": "chapter_node",
+        # Optional cap/fallback target:
+        # "manual_edit": END,
+    },
+)
+builder.add_edge("chapter_node", END)
 
 
 # Build and Compile Graph
@@ -40,7 +52,10 @@ if __name__ == "__main__":
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
     django.setup()
+    from langgraph.checkpoint.memory import InMemorySaver
 
-    debug_graph = get_ebook_graph()
+    # Line 50:
+    debug_graph = get_ebook_graph(checkpointer=InMemorySaver())
+    # debug_graph = get_ebook_graph()
     debug_graph.get_graph().draw_mermaid_png(output_file_path="debug_ebook_graph.png")
   

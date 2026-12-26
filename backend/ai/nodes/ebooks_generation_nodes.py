@@ -6,6 +6,7 @@ from apps.knowledge.service import embed_query
 from ai.ai_models import outline_generate_model
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.types import interrupt
+from typing import Literal
 from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT
 
 def context_node(state:EbookGraphState):
@@ -109,7 +110,7 @@ def human_feedback_node(state: EbookGraphState):
 
     if feedback.get("approved"):
         return {
-            "stage": "outline_approved",
+            "human_stage": "outline_approved",
             "feedback": feedback,
         }
     elif feedback.get("revise"):
@@ -119,4 +120,17 @@ def human_feedback_node(state: EbookGraphState):
         }
     else:
         raise ValueError(f"Invalid human_feedback payload: {feedback}")
+    
+
+def conditional_router_after_outline(state:EbookGraphState)->Literal["approve","revise"]:  
+    
+    if state["human_stage"] == "outline_approved":
+        return "approve"
+    
+    elif state["human_stage"] == "outline_revise":
+        return "revise"
+    
+
+def chapter_node(state:EbookGraphState):
+    pass
     

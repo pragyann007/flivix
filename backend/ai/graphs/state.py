@@ -22,6 +22,8 @@ class EbookGraphState(TypedDict,total=False):
     source:str
     
     stage:GraphStage
+    human_stage:str
+    feedback:dict
     current_chapter_order:int
     total_chapters:int
     target_pages:int
