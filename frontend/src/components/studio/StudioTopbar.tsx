@@ -19,9 +19,11 @@ export function StudioTopbar({
   onQuickAddSource,
 }: StudioTopbarProps) {
   const breadcrumbLabel =
-    activeSection === "knowledge"
-      ? "PRESS STUDIO / 01 · KNOWLEDGE BASE"
-      : "PRESS STUDIO / 02 · DIGITAL PERSONA";
+    activeSection === "ebooks"
+      ? "PRESS STUDIO / 03 · EBOOK STUDIO"
+      : activeSection === "knowledge"
+        ? "PRESS STUDIO / 01 · KNOWLEDGE BASE"
+        : "PRESS STUDIO / 02 · DIGITAL PERSONA";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b-2 border-[#1B1C19] bg-[#FBF9F4] px-4 sm:px-6 lg:px-8">

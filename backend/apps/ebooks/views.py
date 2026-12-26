@@ -64,7 +64,7 @@ class EbookView(APIView):
             
             if socket_id:
 
-                async_to_sync(sio.enter_room(sid=socket_id,room=room_id))
+                async_to_sync(sio.enter_room)(sid=socket_id, room=room_id)
                 
 
 

@@ -10,14 +10,12 @@ https://docs.djangoproject.com/en/6.1/howto/deployment/asgi/
 import os
 import socketio
 from django.core.asgi import get_asgi_application
-from core.sockets import sio
-
-
-from django.core.asgi import get_asgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 
 django_asgi_app = get_asgi_application()
+
+from core.sockets import sio
 
 application = socketio.ASGIApp(sio,other_asgi_app=django_asgi_app)
 

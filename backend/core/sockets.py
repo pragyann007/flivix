@@ -10,7 +10,7 @@ mgr= socketio.AsyncRedisManager(REDIS_URI)
 
 sio = socketio.AsyncServer(
     async_mode = "asgi",
-    cors_allowed_origin = "*",
+    cors_allowed_origins = "*",
     client_manager=mgr
 
 )

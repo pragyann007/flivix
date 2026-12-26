@@ -9,6 +9,9 @@ from ai.graphs.state import EbookGraphState
 from apps.ebooks.sockets.emitter import worker_sio
 from .models import Ebook
 
+import selectors
+import sys
+
 TRACKED_NODES = {"context_generate_node", "outline_generate_node"}
 
 def get_django_pg_uri() -> str:
@@ -43,7 +46,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
 
         if state_snapshot.next:
             await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-                status=Ebook.Status.WAITING_APPROVAL
+                status=Ebook.Status.PAUSED
             )
             interrupt_payload = (
                 state_snapshot.tasks[0].interrupts[0].value
@@ -78,6 +81,10 @@ def generate_ebook(ebook_data, user_id, room_id):
         target_pages=ebook_data.desired_pages,
         stage="init",
     )
+    
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
     asyncio.run(
         _stream_ebook_graph(initial_state, config, room_id, ebook_data.id)
     )

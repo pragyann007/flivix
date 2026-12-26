@@ -11,7 +11,7 @@ _checkpointer:PostgresSaver | None = None
 def init_worker_checpointer(**kwargs):
     global _pool,_checkpointer
     _pool = ConnectionPool(
-        conninfo=os.environ["DATABSE_URI"],
+        conninfo=os.environ["DATABASE_URI"],
         min_size=1,
         max_size=5,
         max_idle=300,

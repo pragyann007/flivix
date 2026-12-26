@@ -42,7 +42,11 @@ def context_node(state:EbookGraphState):
     context = "Context for this generation is:\n\n" + "\n\n---\n\n".join(formated_chunks) if formated_chunks else ""
 
     
-    return {"persona_summary":user_persona.current_persona,"retreived_context_summary":context,"stage":"context_ready"}
+    persona_summary = user_persona.current_persona if user_persona else ""
+    
+    print("CONTEXT NODE :::: ",persona_summary)
+
+    return {"persona_summary":persona_summary,"retreived_context_summary":context,"stage":"context_ready"}
 
 
 
@@ -89,6 +93,8 @@ def outline_node(state: EbookGraphState):
         )
         for res in response.outline
     ])
+    
+    print("OUTTLINE NODE :::: ")
 
     return {
         "stage": "outline_ready",
@@ -99,7 +105,7 @@ def outline_node(state: EbookGraphState):
     
 def human_feedback_node(state: EbookGraphState):
     ebook = Ebook.objects.only("title", "short_description", "outline").get(pk=state["ebook_id"])
-
+    print("HUMAN FEEDBACK")
     feedback = interrupt({
         "stage": "outline_approval",
         "ebook_id": state["ebook_id"],
@@ -107,6 +113,8 @@ def human_feedback_node(state: EbookGraphState):
         "short_description": ebook.short_description,
         "generated_outline": ebook.outline,
     })
+    
+   
 
     if feedback.get("approved"):
         return {

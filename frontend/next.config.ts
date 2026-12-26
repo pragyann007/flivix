@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
       source: "/api/knowledge/:id/",
       destination: `${apiTarget}/api/knowledge/:id/`,
     },
+    {
+      source: "/api/ebooks",
+      destination: `${apiTarget}/api/ebooks/`,
+    },
+    {
+      source: "/api/ebooks/",
+      destination: `${apiTarget}/api/ebooks/`,
+    },
   ];
 },
   turbopack: {

@@ -3,10 +3,10 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Database, Lock, LogOut, Sparkles, X } from "lucide-react";
+import { BookOpen, Database, LogOut, Sparkles, X } from "lucide-react";
 import { AuthSession, logout } from "@/lib/auth";
 
-export type StudioNavSection = "knowledge" | "persona";
+export type StudioNavSection = "knowledge" | "persona" | "ebooks";
 
 interface StudioSidebarProps {
   session: AuthSession;
@@ -108,17 +108,27 @@ export function StudioSidebar({
               </span>
             </button>
 
-            {/* Disabled Ebook Studio */}
-            <div className="flex w-full cursor-not-allowed items-center justify-between border-2 border-[#1B1C19]/40 bg-[#EAE8E3] px-3 py-2.5 text-[#474743]">
+            {/* Active Ebook Studio */}
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection("ebooks");
+                onCloseMobile();
+              }}
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+                activeSection === "ebooks"
+                  ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
+                  : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
               <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>03 · Ebook Studio</span>
               </span>
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#904D00] bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#78350F]">
-                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                SOON
+              <span className="rounded-[2px] border border-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#14532D]">
+                LIVE
               </span>
-            </div>
+            </button>
           </nav>
         </div>
 
