@@ -6,7 +6,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from ai.graphs.ebook_generation_builder import get_ebook_graph
 from ai.graphs.state import EbookGraphState
-from sockets.emitter import woker_sio
+from apps.ebooks.sockets.emitter import worker_sio
 from .models import Ebook
 
 TRACKED_NODES = {"context_generate_node", "outline_generate_node"}
@@ -33,7 +33,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
             if kind == "on_chain_start":
                 node_name = event.get("name")
                 if node_name in TRACKED_NODES:
-                    woker_sio.emit(
+                    worker_sio.emit(
                         "ebook_step",
                         {"ebook_id": ebook_id, "node": node_name, "status": "running"},
                         room=room_id,
@@ -50,7 +50,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
                 if state_snapshot.tasks and state_snapshot.tasks[0].interrupts
                 else {}
             )
-            woker_sio.emit(
+            worker_sio.emit(
                 "hitl_required",
                 {"ebook_id": ebook_id, "payload": interrupt_payload},
                 room=room_id,
@@ -59,7 +59,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
             await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
                 status=Ebook.Status.COMPLETED
             )
-            woker_sio.emit(
+            worker_sio.emit(
                 "ebook_completed",
                 {"ebook_id": ebook_id, "status": "COMPLETED"},
                 room=room_id,

@@ -5,6 +5,7 @@ from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
 from ai.ai_models import outline_generate_model
 from langchain_core.prompts import ChatPromptTemplate
+from langgraph.types import interrupt
 from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT
 
 def context_node(state:EbookGraphState):
@@ -94,3 +95,28 @@ def outline_node(state: EbookGraphState):
         "total_chapters": response.total_chapters,
         "current_chapter_order": 1,
     }
+    
+def human_feedback_node(state: EbookGraphState):
+    ebook = Ebook.objects.only("title", "short_description", "outline").get(pk=state["ebook_id"])
+
+    feedback = interrupt({
+        "stage": "outline_approval",
+        "ebook_id": state["ebook_id"],
+        "title": ebook.title,
+        "short_description": ebook.short_description,
+        "generated_outline": ebook.outline,
+    })
+
+    if feedback.get("approved"):
+        return {
+            "stage": "outline_approved",
+            "feedback": feedback,
+        }
+    elif feedback.get("revise"):
+        return {
+            "stage": "outline_revise",
+            "feedback": feedback,
+        }
+    else:
+        raise ValueError(f"Invalid human_feedback payload: {feedback}")
+    
