@@ -22,4 +22,8 @@ urlpatterns = [
     path('api-auth/', include('rest_framework.urls')),
     path('api/ebooks/', include('apps.ebooks.urls')),
     path('api/knowledge/', include('apps.knowledge.urls')),
+
+    path("api/auth/", include("apps.flivix_auth.urls")),
+
+
 ]
