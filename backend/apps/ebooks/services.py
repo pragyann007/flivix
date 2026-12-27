@@ -7,6 +7,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from ai.graphs.ebook_generation_builder import get_ebook_graph
 from ai.graphs.state import EbookGraphState
 from apps.ebooks.sockets.emitter import worker_sio
+from langgraph.types import Command
 from .models import Ebook
 
 import selectors
@@ -23,14 +24,18 @@ def get_django_pg_uri() -> str:
     name = db["NAME"]
     return f"postgresql://{user}:{password}@{host}:{port}/{name}"
 
-async def _stream_ebook_graph(initial_state, config, room_id, ebook_id):
+async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:bool,in_payload):
     db_uri = get_django_pg_uri()
 
     # AsyncPostgresSaver is required because we use astream_events & aget_state
     async with AsyncPostgresSaver.from_conn_string(db_uri) as checkpointer:
         graph = get_ebook_graph(checkpointer=checkpointer)
 
-        async for event in graph.astream_events(initial_state, config=config, version="v2"):
+        async for event in graph.astream_events(initial_state, config=config, version="v2") if not is_hitl else graph.astream_events(Command(
+            resume=in_payload,
+           
+            
+        ),config=config,version="v2") :
             kind = event["event"]
 
             if kind == "on_chain_start":
@@ -86,5 +91,27 @@ def generate_ebook(ebook_data, user_id, room_id):
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
     asyncio.run(
-        _stream_ebook_graph(initial_state, config, room_id, ebook_data.id)
+        # _stream_ebook_graph(initial_state, config, room_id, ebook_data.id)
+        _stream_ebook_graph(initial_state=initial_state,config=config,room_id=room_id,ebook_id=ebook_data.id,is_hitl=False,in_payload=None)
     )
+
+
+def resume_ebook(ebook_id,room_id,in_payload):
+    
+    config = {
+        "configurable":{
+            "thread_id":f"ebook_{ebook_id}"
+        }
+    }
+    
+           
+    if sys.platform == "win32":
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+        
+        
+    
+    asyncio.run(
+        _stream_ebook_graph(initial_state=None,ebook_id=ebook_id,config=config,is_hitl=True,room_id=room_id,in_payload=in_payload)
+    )
+    
+ 
