@@ -87,7 +87,7 @@ def embed_query(query:str)->list[float]:
     else:
         
     
-        vetcor =  embeding_model.embed_documents([query])[0]
+        vector =  embeding_model.embed_documents([query])[0]
     
     return [float(x) for x in vector]
 

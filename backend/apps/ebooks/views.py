@@ -18,6 +18,8 @@ class EbookView(APIView):
        ebooks = Ebook.objects.filter()
 
     def post(self,request):
+        
+        user = request.user 
 
         prompt = request.data.get("prompt")
 
@@ -52,13 +54,15 @@ class EbookView(APIView):
             
         
             ebook = Ebook.objects.create(
-                user_id = 1 ,
+                user = user,
+                 
                 title = request.data.get("title",""),
                 short_description = request.data.get("short_description",""),
                 prompt = prompt,
                 source_context = context_resources_text,
                 desired_pages = request.data.get("desired_pages",10),
                 status = Ebook.Status.QUEUED,
+                
             )
             
             room_id = f"room_{ebook.id}"
@@ -86,7 +90,8 @@ class EbookOutlineApprovalView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request, ebookId):
-        ebook = get_object_or_404(Ebook, id=ebookId)
+        ebook = get_object_or_404(Ebook, id=ebookId,user=request.user)
+
 
         if ebook.status != Ebook.Status.PAUSED:
             return Response(
@@ -144,7 +149,7 @@ class EbookOutlineApprovalView(APIView):
 
 class EbookDetailView(APIView):
     def get(self, request, ebookId):
-        ebook = get_object_or_404(Ebook, id=ebookId)
+        ebook = get_object_or_404(Ebook, id=ebookId,user=request.user)
         chapters = list(
             ebook.chapters.order_by("order").values("order", "name", "status")
         )
