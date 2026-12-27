@@ -77,7 +77,7 @@ class EbookView(APIView):
 
             
             
-            transaction.on_commit(lambda:generate_ebook_task.delay(ebook.id,3)) 
+            transaction.on_commit(lambda:generate_ebook_task.delay(ebook.id,request.user.id)) 
             
        
 
