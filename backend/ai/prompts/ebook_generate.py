@@ -53,4 +53,13 @@ Inputs:
 
 - Creator Persona:
 {users_persona}
+
+NOTE :
+ALso this can be users revison edition for the outlines so this is user sugegsted changes for the outline This may Be optional too based on user:
+
+User change request : 
+{user_outline_change}
+
+Previous Outline : 
+{previous_outline}
 """.strip()

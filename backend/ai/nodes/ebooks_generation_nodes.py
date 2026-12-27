@@ -54,10 +54,25 @@ def context_node(state:EbookGraphState):
 
 # model for generations
     
+import json
+
+
 def outline_node(state: EbookGraphState):
     """Generates a structured book outline, saves metadata to Ebook, and creates pending EbookChapter rows."""
-    from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
+    from apps.ebooks.models import Ebook, EbookChapter
+
     target_pages = state.get("target_pages") or 10
+    revision_count = state.get("total_outline_revision_count", 0)
+    feedback = (state.get("feedback") or "").strip()
+
+    if revision_count > 2:
+        raise ValueError("Outline revision count cannot exceed 2.")
+
+    ebook = Ebook.objects.get(pk=state["ebook_id"])
+
+    previous_outline_str = "None (initial draft)"
+    if feedback and ebook.outline:
+        previous_outline_str = json.dumps(ebook.outline, indent=2)
 
     chain = (
         ChatPromptTemplate.from_messages([
@@ -73,9 +88,10 @@ def outline_node(state: EbookGraphState):
         "users_view": state.get("retreived_context_summary", ""),
         "source": state.get("source", ""),
         "users_persona": state.get("persona_summary", ""),
+        "user_outline_change": feedback or "None",
+        "previous_outline": previous_outline_str,
     })
 
-    ebook = Ebook.objects.get(pk=state["ebook_id"])
     ebook.title = response.book_title
     ebook.short_description = response.short_description
     ebook.actual_pages = response.actual_pages
@@ -93,16 +109,15 @@ def outline_node(state: EbookGraphState):
         )
         for res in response.outline
     ])
-    
-    print("OUTTLINE NODE :::: ")
 
     return {
         "stage": "outline_ready",
         "actual_pages": response.actual_pages,
         "total_chapters": response.total_chapters,
         "current_chapter_order": 1,
+        "total_outline_revision_count": revision_count + 1 if feedback else revision_count,
     }
-    
+
 def human_feedback_node(state: EbookGraphState):
     ebook = Ebook.objects.only("title", "short_description", "outline").get(pk=state["ebook_id"])
     print("HUMAN FEEDBACK")

@@ -29,6 +29,10 @@ class EbookGraphState(TypedDict,total=False):
     target_pages:int
     actual_pages:int
     
+    
+    total_outline_revision_count:int
+    
+    
     persona_summary:str
     retreived_context_summary:str
     
