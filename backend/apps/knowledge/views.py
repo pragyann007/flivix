@@ -25,11 +25,11 @@ DEFAULT_USER_ID = 3
 
 @method_decorator(csrf_exempt, name="dispatch")
 class KnowledgeSourceListAPIView(APIView):
-    authentication_classes = []
+    
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
-        sources = KnowledgeSource.objects.all()
+        sources = KnowledgeSource.objects.filter(user__id=request.user.id)
 
         data = [
             {
@@ -57,6 +57,7 @@ class KnowledgeSourceListAPIView(APIView):
                 title=custom_title or raw_text[:50],
                 raw_text=raw_text,
                 status=KnowledgeSource.Status.PROCESSING,
+                user = request.user
             )
             try:
                 doc = Document(
@@ -183,7 +184,7 @@ class KnowledgeSourceListAPIView(APIView):
 class KnowledgeSourceDetailAPIView(APIView):
     authentication_classes = []
     def delete(self, request, pk):
-        knowledge = get_object_or_404(KnowledgeSource, id=pk)
+        knowledge = get_object_or_404(KnowledgeSource, id=pk,user=request.user)
         knowledge.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -206,7 +207,7 @@ class DigitalPersonaAPIView(APIView):
         return DEFAULT_USER_ID
 
     def get(self, request):
-        user_id = self._resolve_user_id(request)
+        user_id = request.user.id
         persona = DigitalPersona.objects.filter(user_id=user_id).first()
 
         if not persona:
@@ -218,7 +219,7 @@ class DigitalPersonaAPIView(APIView):
         return Response({"data": self._serialize_persona(persona)}, status=status.HTTP_200_OK)
 
     def put(self, request):
-        user_id = request.user.id if request.user.is_authenticated else DEFAULT_USER_ID
+        user_id = request.user.id 
         persona, _ = DigitalPersona.objects.get_or_create(user_id=user_id)
 
         new_persona = (request.data.get("current_persona") or "").strip()
@@ -234,7 +235,7 @@ class DigitalPersonaAPIView(APIView):
         return Response({"data": self._serialize_persona(persona)}, status=status.HTTP_200_OK)
 
     def delete(self, request):
-        user_id = request.user.id if request.user.is_authenticated else DEFAULT_USER_ID
+        user_id = request.user.id 
         persona = DigitalPersona.objects.filter(user_id=user_id).first()
 
         if not persona:
