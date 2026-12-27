@@ -1,4 +1,5 @@
 import jwt
+from jwt import PyJWKClient
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -6,6 +7,10 @@ from rest_framework import authentication, exceptions
 from .models import Profile
 
 User = get_user_model()
+
+# Initialize once at module level so keys are cached in memory
+jwks_client = PyJWKClient(settings.SUPABASE_JWKS_URL)
+
 
 class SupabaseJWTAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
@@ -16,14 +21,18 @@ class SupabaseJWTAuthentication(authentication.BaseAuthentication):
         token = auth_header.split(" ")[1]
 
         try:
+            signing_key = jwks_client.get_signing_key_from_jwt(token)
             payload = jwt.decode(
                 token,
-                settings.SUPABASE_JWT_SECRET,
-                algorithms=["HS256"],
+                signing_key.key,
+                algorithms=["ES256"],
                 audience="authenticated",
+                issuer=f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1",
             )
         except jwt.ExpiredSignatureError:
             raise exceptions.AuthenticationFailed("Supabase token expired.")
+        except jwt.PyJWKClientError:
+            raise exceptions.AuthenticationFailed("Unable to verify token signing key.")
         except jwt.InvalidTokenError:
             raise exceptions.AuthenticationFailed("Invalid Supabase token.")
 

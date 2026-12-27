@@ -5,14 +5,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, Database, LogOut } from "lucide-react";
 import { AuthSession, logout } from "@/lib/auth";
+import { CreatorAvatar } from "./CreatorAvatar";
 
 export function StudioHeader({ session }: { session: AuthSession }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
+  const [loggingOut, setLoggingOut] = React.useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    await logout();
+    router.replace("/login");
   };
 
   return (
@@ -69,15 +74,18 @@ export function StudioHeader({ session }: { session: AuthSession }) {
         {/* Creator Session & Logout */}
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-2.5 border-2 border-[#1B1C19] bg-[#F5F3EE] px-3 py-1.5 sm:flex">
-            <span className="flex h-6 w-6 items-center justify-center border border-[#1B1C19] bg-[#1B1C19] font-mono text-[11px] font-bold text-[#FBF9F4]">
-              {session.username.charAt(0).toUpperCase()}
-            </span>
+            <CreatorAvatar
+              username={session.username}
+              avatarUrl={session.avatarUrl}
+              sizeClass="h-7 w-7"
+              textClass="text-xs"
+            />
             <div className="leading-none">
               <div className="font-sans text-xs font-semibold text-[#1B1C19]">
                 {session.username}
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-[#474743]">
-                USER_ID: {session.userId}
+              <div className="mt-0.5 max-w-[160px] truncate font-mono text-[10px] text-[#474743]">
+                {session.email || `USER_ID: ${session.userId}`}
               </div>
             </div>
           </div>
@@ -85,10 +93,11 @@ export function StudioHeader({ session }: { session: AuthSession }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="press-btn inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1B1C19] hover:bg-[#F5F3EE]"
+            disabled={loggingOut}
+            className="press-btn inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1B1C19] hover:bg-[#F5F3EE] disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5 text-[#93000B]" aria-hidden="true" />
-            <span>Log Out</span>
+            <span>{loggingOut ? "Signing Out..." : "Log Out"}</span>
           </button>
         </div>
       </div>

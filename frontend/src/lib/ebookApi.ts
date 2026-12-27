@@ -1,3 +1,5 @@
+import { authFetch } from "./auth";
+
 export interface OutlineChapterItem {
   order: number;
   title: string;
@@ -100,7 +102,7 @@ export async function startEbookGeneration(
   }
 
   try {
-    const res = await fetch("/api/ebooks/", {
+    const res = await authFetch("/api/ebooks/", {
       method: "POST",
       body: formData,
     });
@@ -150,7 +152,7 @@ export async function submitOutlineApproval(params: {
   socketId?: string;
 }): Promise<{ ok: boolean; message?: string; error?: string }> {
   try {
-    const res = await fetch(`/api/ebooks/${params.ebookId}/outline_approval/`, {
+    const res = await authFetch(`/api/ebooks/${params.ebookId}/outline_approval/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -196,7 +198,7 @@ export async function fetchEbookStatus(
   ebookId: number
 ): Promise<EbookStatusResponse> {
   try {
-    const res = await fetch(`/api/ebooks/${ebookId}/`, {
+    const res = await authFetch(`/api/ebooks/${ebookId}/`, {
       method: "GET",
       cache: "no-store",
     });

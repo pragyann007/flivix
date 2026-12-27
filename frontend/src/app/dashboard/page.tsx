@@ -16,7 +16,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { AuthSession, getSession } from "@/lib/auth";
+import { AuthSession, clearCachedSession, resolveAuthSession } from "@/lib/auth";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   deleteKnowledgeSource,
   fetchDigitalPersona,
@@ -26,6 +27,7 @@ import {
   updateDigitalPersona,
 } from "@/lib/knowledgeApi";
 import { StudioShell } from "@/components/studio/StudioShell";
+import { CreatorAvatar } from "@/components/studio/CreatorAvatar";
 import { StudioNavSection } from "@/components/studio/StudioSidebar";
 import { EbookStudioWorkspace } from "@/components/studio/EbookStudioWorkspace";
 
@@ -106,18 +108,42 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+
+    const verifyAndLoad = async () => {
+      const active = await resolveAuthSession();
       if (cancelled) return;
-      const active = getSession();
       if (!active) {
         router.replace("/login");
         return;
       }
       setSession(active);
       void loadDashboardData(active.userId);
-    });
+    };
+
+    void verifyAndLoad();
+
+    let unsubscribe: (() => void) | undefined;
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (cancelled) return;
+        if (event === "SIGNED_OUT") {
+          clearCachedSession();
+          setSession(null);
+          setSources([]);
+          setPersonaText("");
+          setPersonaDraft("");
+          router.replace("/login");
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    }
+
     return () => {
       cancelled = true;
+      unsubscribe?.();
     };
   }, [router, loadDashboardData]);
 
@@ -214,6 +240,7 @@ export default function DashboardPage() {
 
   return (
     <StudioShell
+      key={session.userId}
       session={session}
       activeSection={activeSection}
       onSelectSection={setActiveSection}
@@ -479,9 +506,13 @@ export default function DashboardPage() {
           <section className="mx-auto max-w-2xl border-2 border-[#1B1C19] bg-[#FFFFFF] p-6 shadow-[4px_4px_0px_#1B1C19]">
             <div className="flex items-start justify-between gap-4 border-b-2 border-[#E4E2DD] pb-5">
               <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center border-2 border-[#1B1C19] bg-[#93000B] font-display text-2xl font-bold text-white shadow-[3px_3px_0px_#1B1C19]">
-                  {session.username.charAt(0).toUpperCase()}
-                </div>
+                <CreatorAvatar
+                  username={session.username}
+                  avatarUrl={session.avatarUrl}
+                  sizeClass="h-14 w-14 shadow-[3px_3px_0px_#1B1C19]"
+                  textClass="text-2xl"
+                  bgClass="bg-[#93000B] text-white"
+                />
                 <div>
                   <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#904D00]">
                     PRESS IMPRINT · ID #{session.userId}
@@ -490,7 +521,7 @@ export default function DashboardPage() {
                     {session.username}
                   </h1>
                   <p className="font-mono text-[11px] text-[#474743]">
-                    {session.role}
+                    {session.email || session.role}
                   </p>
                 </div>
               </div>

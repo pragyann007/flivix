@@ -11,7 +11,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { AuthSession, getSession } from "@/lib/auth";
+import { AuthSession, clearCachedSession, resolveAuthSession } from "@/lib/auth";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { ingestKnowledgeSource } from "@/lib/knowledgeApi";
 import { StudioHeader } from "@/components/studio/StudioHeader";
 
@@ -32,17 +33,38 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+
+    const verifySession = async () => {
+      const active = await resolveAuthSession();
       if (cancelled) return;
-      const active = getSession();
       if (!active) {
         router.replace("/login");
         return;
       }
       setSession(active);
-    });
+    };
+
+    void verifySession();
+
+    let unsubscribe: (() => void) | undefined;
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (cancelled) return;
+        if (event === "SIGNED_OUT") {
+          clearCachedSession();
+          setSession(null);
+          router.replace("/login");
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    }
+
     return () => {
       cancelled = true;
+      unsubscribe?.();
     };
   }, [router]);
 

@@ -3,6 +3,7 @@
 import React from "react";
 import { Menu, Plus } from "lucide-react";
 import { AuthSession } from "@/lib/auth";
+import { CreatorAvatar } from "./CreatorAvatar";
 import { StudioNavSection } from "./StudioSidebar";
 
 interface StudioTopbarProps {
@@ -43,10 +44,17 @@ export function StudioTopbar({
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="hidden items-center gap-2 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[11px] text-[#1B1C19] sm:flex">
-          <span className="h-2 w-2 bg-[#166534]" aria-hidden="true" />
-          <span className="font-semibold">{session.username}</span>
-          <span className="text-[#474743]">#{session.userId}</span>
+        <div className="hidden items-center gap-2 border-2 border-[#1B1C19] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] text-[#1B1C19] sm:flex">
+          <CreatorAvatar
+            username={session.username}
+            avatarUrl={session.avatarUrl}
+            sizeClass="h-6 w-6"
+            textClass="text-xs"
+          />
+          <span className="max-w-[140px] truncate font-semibold">
+            {session.username}
+          </span>
+          <span className="h-2 w-2 shrink-0 bg-[#166534]" aria-hidden="true" />
         </div>
 
         <button

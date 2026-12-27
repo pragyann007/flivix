@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, Database, LogOut, Sparkles, X } from "lucide-react";
 import { AuthSession, logout } from "@/lib/auth";
+import { CreatorAvatar } from "./CreatorAvatar";
 
 export type StudioNavSection = "knowledge" | "persona" | "ebooks";
 
@@ -31,9 +32,13 @@ export function StudioSidebar({
 }: StudioSidebarProps) {
   const router = useRouter();
 
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
+  const [loggingOut, setLoggingOut] = React.useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    await logout();
+    router.replace("/login");
   };
 
   const sidebarContent = (
@@ -169,15 +174,18 @@ export function StudioSidebar({
       {/* Bottom Creator Profile Dock */}
       <div className="border-t-2 border-[#1B1C19] bg-[#F0EEE9] p-3.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#1B1C19] bg-[#1B1C19] font-display text-base font-bold text-[#FBF9F4]">
-            {session.username.charAt(0).toUpperCase()}
-          </div>
+          <CreatorAvatar
+            username={session.username}
+            avatarUrl={session.avatarUrl}
+            sizeClass="h-9 w-9"
+            textClass="text-base"
+          />
           <div className="min-w-0 flex-1">
             <div className="truncate font-sans text-xs font-semibold text-[#1B1C19]">
               {session.username}
             </div>
-            <div className="font-mono text-[10px] text-[#474743]">
-              USER_ID: {session.userId}
+            <div className="truncate font-mono text-[10px] text-[#474743]">
+              {session.email || `USER_ID: ${session.userId}`}
             </div>
           </div>
         </div>
@@ -185,10 +193,11 @@ export function StudioSidebar({
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1B1C19] shadow-[2px_2px_0px_#1B1C19] transition-colors hover:bg-[#FFDAD6] hover:text-[#93000A]"
+          disabled={loggingOut}
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1B1C19] shadow-[2px_2px_0px_#1B1C19] transition-colors hover:bg-[#FFDAD6] hover:text-[#93000A] disabled:opacity-60"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>LOG OUT</span>
+          <span>{loggingOut ? "SIGNING OUT..." : "LOG OUT"}</span>
         </button>
       </div>
     </div>

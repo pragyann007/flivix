@@ -11,6 +11,22 @@ const nextConfig: NextConfig = {
   async rewrites() {
   return [
     {
+      source: "/api/auth/sync",
+      destination: `${apiTarget}/api/auth/sync/`,
+    },
+    {
+      source: "/api/auth/sync/",
+      destination: `${apiTarget}/api/auth/sync/`,
+    },
+    {
+      source: "/api/auth/me",
+      destination: `${apiTarget}/api/auth/me/`,
+    },
+    {
+      source: "/api/auth/me/",
+      destination: `${apiTarget}/api/auth/me/`,
+    },
+    {
       source: "/api/knowledge",
       destination: `${apiTarget}/api/knowledge/`,
     },

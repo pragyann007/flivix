@@ -1,3 +1,5 @@
+import { authFetch } from "./auth";
+
 export type SourceType = "text" | "file";
 export type SourceStatus = "pending" | "processing" | "ready" | "failed";
 
@@ -46,7 +48,7 @@ export async function fetchKnowledgeSources(): Promise<{
   error?: string;
 }> {
   try {
-    const res = await fetch("/api/knowledge/", {
+    const res = await authFetch("/api/knowledge/", {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -97,7 +99,7 @@ export async function ingestKnowledgeSource(
   }
 
   try {
-    const res = await fetch("/api/knowledge/", {
+    const res = await authFetch("/api/knowledge/", {
       method: "POST",
       body: formData,
     });
@@ -143,7 +145,7 @@ export async function deleteKnowledgeSource(
   id: number
 ): Promise<{ ok: boolean; unsupportedOnBackend?: boolean; error?: string }> {
   try {
-    const res = await fetch(`/api/knowledge/${id}`, {
+    const res = await authFetch(`/api/knowledge/${id}`, {
       method: "DELETE",
     });
 
@@ -176,7 +178,7 @@ export async function fetchDigitalPersona(
   userId: number
 ): Promise<PersonaState> {
   try {
-    const res = await fetch(`/api/knowledge/persona/`, {
+    const res = await authFetch(`/api/knowledge/persona/`, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -221,7 +223,7 @@ export async function updateDigitalPersona(
   setLocalPersona(userId, trimmed);
 
   try {
-    const res = await fetch(`/api/knowledge/persona/`, {
+    const res = await authFetch(`/api/knowledge/persona/`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

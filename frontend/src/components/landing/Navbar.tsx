@@ -1,10 +1,33 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AuthSession, getSession, resolveAuthSession } from "@/lib/auth";
+import { CreatorAvatar } from "@/components/studio/CreatorAvatar";
 
 export function Navbar() {
+  const [session, setSession] = useState<AuthSession | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadSession = async () => {
+      const cached = getSession();
+      if (cached && active) {
+        setSession(cached);
+      }
+      const resolved = await resolveAuthSession();
+      if (active) {
+        setSession(resolved);
+      }
+    };
+
+    void loadSession();
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <header className="sticky top-0 z-50 w-full bg-[#FBF9F4]/95 backdrop-blur-xs border-b-2 border-[#1B1C19]">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
@@ -66,17 +89,37 @@ export function Navbar() {
 
         {/* Brutalist Press CTAs */}
         <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="hidden sm:inline-flex items-center justify-center border-2 border-[#1B1C19] bg-[#FFFFFF] px-3.5 py-2 font-mono text-[12px] font-semibold uppercase tracking-wider text-[#1B1C19] transition-colors hover:bg-[#F5F3EE]"
-          >
-            Studio Login
-          </Link>
+          {session ? (
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2.5 border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-1.5 font-sans text-[12px] font-semibold text-[#1B1C19] shadow-[2px_2px_0px_#1B1C19] transition-colors hover:bg-[#F5F3EE]"
+            >
+              <CreatorAvatar
+                username={session.username}
+                avatarUrl={session.avatarUrl}
+                sizeClass="h-6 w-6"
+                textClass="text-xs"
+              />
+              <span className="hidden sm:inline max-w-[140px] truncate">
+                {session.username}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#93000B]">
+                Studio
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden sm:inline-flex items-center justify-center border-2 border-[#1B1C19] bg-[#FFFFFF] px-3.5 py-2 font-mono text-[12px] font-semibold uppercase tracking-wider text-[#1B1C19] transition-colors hover:bg-[#F5F3EE]"
+            >
+              Studio Login
+            </Link>
+          )}
           <a
-            href="#pricing"
+            href={session ? "/dashboard" : "#pricing"}
             className="press-btn inline-flex items-center justify-center gap-2 border-2 border-[#1B1C19] bg-[#93000B] px-4 py-2 font-sans text-[13px] font-semibold text-white hover:bg-[#B91C1C]"
           >
-            <span>Publish 1st Book Free</span>
+            <span>{session ? "Open Press Studio" : "Publish 1st Book Free"}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
