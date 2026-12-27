@@ -123,7 +123,7 @@ def human_feedback_node(state: EbookGraphState):
         }
     elif feedback.get("revise"):
         return {
-            "stage": "outline_revise",
+            "human_stage": "outline_revise",
             "feedback": feedback,
         }
     else:
