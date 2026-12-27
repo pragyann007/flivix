@@ -131,15 +131,15 @@ def human_feedback_node(state: EbookGraphState):
     
    
 
-    if feedback.get("approved"):
+    if feedback.get("decison") == "approved":
         return {
             "human_stage": "outline_approved",
-            "feedback": feedback,
+            "feedback": feedback.get("revised_prompt",""),
         }
-    elif feedback.get("revise"):
+    elif feedback.get("decison")=="revise":
         return {
             "human_stage": "outline_revise",
-            "feedback": feedback,
+            "feedback": feedback.get("revised_prompt",""),
         }
     else:
         raise ValueError(f"Invalid human_feedback payload: {feedback}")

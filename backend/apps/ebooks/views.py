@@ -7,7 +7,7 @@ from rest_framework.parsers import FormParser,JSONParser,MultiPartParser
 from knowledge.service import process_file,extract_text_from_file
 from django.db import transaction
 from .models import Ebook
-from .tasks import generate_ebook_task
+from .tasks import generate_ebook_task,resume_generation
 from core.sockets import sio
 from asgiref.sync import async_to_sync
 
@@ -77,6 +77,48 @@ class EbookView(APIView):
         
         return Response({"message":"Ebook generation started","ebook_id":ebook.id,"thread_id":f"ebook_{ebook.id}"},status=status.HTTP_202_ACCEPTED)
         
+
+
+class EbookOutlineApprovalView(APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def post(self, request, ebookId):
+        ebook = get_object_or_404(Ebook, id=ebookId)
+
+        decision = request.data.get("decision")
+        if decision not in ("approve", "revise"):
+            return Response(
+                {"error": "decision must be 'approve' or 'revise'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        revised_prompt = request.data.get("revised_prompt") if decision == "revise" else None
+        if decision == "revise" and not revised_prompt:
+            return Response(
+                {"error": "revised_prompt is required when decision is 'revise'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = {
+            "decision": decision,
+            "revised_prompt": revised_prompt,
+        }
+
+        try:
+            resume_generation.delay(ebook.id, payload)
+        except Exception as e:
+            return Response(
+                {"error": "Failed to queue generation task.", "details": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response(
+            {"message": "Approval received and agent started."},
+            status=status.HTTP_202_ACCEPTED,
+        )
+        
+        
+
         
 
 
