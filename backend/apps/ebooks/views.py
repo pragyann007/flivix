@@ -15,7 +15,7 @@ from asgiref.sync import async_to_sync
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     def get(self, request):
-        return Response({"message": "Hello, this is the Ebook API!"})
+       ebooks = Ebook.objects.filter()
 
     def post(self,request):
 

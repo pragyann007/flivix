@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'apps.ebooks',
     'apps.knowledge',
+    "apps.flivix_auth"
 ]
 
 MIDDLEWARE = [
