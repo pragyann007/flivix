@@ -1,4 +1,25 @@
 from pydantic import BaseModel, Field
+from typing import Literal
+
+BlockTypeLiteral = Literal[
+    # Core Narrative & Emphasis
+    "prose",
+    "quote",
+    "callout",
+    # High-Impact Visual Anchors
+    "stat_highlight",
+    "comparison",
+    "timeline",
+    "checklist",
+    "icon_grid",
+    "table",
+    # Diagrams, Data & Media
+    "diagram",
+    "chart",
+    "code",
+    "image",
+]
+
 
 class ChapterOutlineItem(BaseModel):
     order: int = Field(ge=1, description="Chapter sequence number (1, 2, 3...)")
@@ -23,3 +44,14 @@ class OutlineSchema(BaseModel):
     @property
     def total_chapters(self) -> int:
         return len(self.outline)
+    
+    
+class ChapterBlockSchema(BaseModel):
+    order:int = Field(description="Order of current block placement")
+    block_type:BlockTypeLiteral = Field(description="Block Type")
+    content:str = Field(min_length=5,description="Actual content for this block")
+    metadata:dict = Field(description="Additional details")
+
+class ChapterDraftSchema(BaseModel):
+    summary:str = Field(min_length=20,description="Summary of what this chapter does")
+    blocks:list[ChapterBlockSchema]= Field(description="Actual CHapter Block for the chapters ..")

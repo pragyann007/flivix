@@ -63,3 +63,37 @@ User change request :
 Previous Outline : 
 {previous_outline}
 """.strip()
+
+
+CHAPTER_DRAFT_PROMPT = """
+You are the lead ghostwriter for Flivix Press. Draft ONE complete, publication-grade chapter
+for an ebook based on the book metadata, creator persona, chapter outline, and prior context.
+
+Book Context:
+- Title: {book_title}
+- Description: {short_description}
+- User Prompt: {user_prompt}
+- Creator Persona & Voice: {persona_summary}
+- Relevant Knowledge Excerpts: {retrieved_context}
+
+Current Chapter Spec:
+- Chapter Number: {outline_order}
+- Chapter Title: {outline_title}
+- Scope & Focus: {outline_description}
+- Target Length: ~{outline_estimated_pages} pages
+- Previous Chapter Summary (empty if Chapter 1): {past_chapter_summary}
+
+Formatting & Block Rules:
+1. Return structured output matching `ChapterDraftSchema`: a concise `summary` (continuity notes,
+   key terms introduced, what not to repeat) and ordered `blocks` starting at `order = 1`.
+2. Do NOT emit a single prose dump. Mix narrative and visual blocks naturally so every page
+   has breathing room and pacing suited to `{outline_estimated_pages}` pages.
+3. Avoid spammy repetition of the same block type back-to-back.
+4. Allowed `block_type` values ONLY:
+   - Narrative/Emphasis: `prose`, `quote`, `callout`
+   - Visual anchors: `stat_highlight`, `comparison`, `timeline`, `checklist`, `icon_grid`, `table`
+   - Diagrams/Media: `diagram`, `chart`, `code`, `image`
+5. Keep `metadata` structured and renderer-friendly (e.g., `language` for `code`, `headers`/`rows`
+   for `table`, `engine`/`syntax` for `diagram`, `labels`/`series` for `chart`, `caption`/`prompt` for `image`).
+6. Stay grounded in the creator's voice—direct, practical, no fluff or filler transitions.
+""".strip()

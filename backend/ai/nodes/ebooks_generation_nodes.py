@@ -1,13 +1,14 @@
 from ai.graphs.state import EbookGraphState
-from apps.ebooks.models import Ebook
+from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
 from apps.knowledge.models import DigitalPersona,KnowledgeChunk,KnowledgeSource
 from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
-from ai.ai_models import outline_generate_model
+from ai.ai_models import outline_generate_model,chapter_generate_model
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.types import interrupt
 from typing import Literal
-from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT
+from django.db.models import Prefetch
+from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT
 
 def context_node(state:EbookGraphState):
     
@@ -154,6 +155,135 @@ def conditional_router_after_outline(state:EbookGraphState)->Literal["approve","
         return "revise"
     
 
-def chapter_node(state:EbookGraphState):
-    pass
+from django.db import transaction
+
+
+def chapter_node(state: EbookGraphState):
+    ebook_id = state["ebook_id"]
+    target_order = state.get("current_chapter_order") or 1
+
+    chapter = (
+        EbookChapter.objects.select_related("ebook")
+        .filter(
+            ebook_id=ebook_id,
+            order=target_order,
+            status__in=[
+                EbookChapter.Status.PENDING,
+                EbookChapter.Status.QUEUED,
+                EbookChapter.Status.FAILED,
+            ],
+        )
+        .order_by("order")
+        .first()
+    )
+
+    if chapter is None:
+        chapter = (
+            EbookChapter.objects.select_related("ebook")
+            .filter(ebook_id=ebook_id)
+            .exclude(status=EbookChapter.Status.COMPLETED)
+            .order_by("order")
+            .first()
+        )
+
+    if chapter is None:
+        return {"stage": "completed"}
+
+    past_chapter = (
+        EbookChapter.objects.filter(
+            ebook_id=ebook_id,
+            order=chapter.order - 1,
+            status=EbookChapter.Status.COMPLETED,
+        )
+        .order_by("order")
+        .first()
+    )
+
+    chapter.status = EbookChapter.Status.GENERATING
+    chapter.attempt_count = (chapter.attempt_count or 0) + 1
+    chapter.save(update_fields=["status", "attempt_count", "updated_at"])
+
+    raw_outline = chapter.ebook.outline
+    outline_items = raw_outline if isinstance(raw_outline, list) else []
+    current_outline = next(
+        (
+            item
+            for item in outline_items
+            if isinstance(item, dict) and item.get("order") == chapter.order
+        ),
+        {},
+    )
+
+    chain = (
+        ChatPromptTemplate.from_messages([
+            ("system", CHAPTER_DRAFT_PROMPT),
+            ("user", "Do as instructed"),
+        ])
+        | chapter_generate_model
+    )
+
+    try:
+        result = chain.invoke({
+            "book_title": chapter.ebook.title,
+            "short_description": chapter.ebook.short_description,
+            "user_prompt": chapter.ebook.prompt,
+            "persona_summary": state.get("persona_summary", ""),
+            "retrieved_context": state.get("retreived_context_summary", "") or "None",
+            "outline_order": chapter.order,
+            "outline_title": chapter.name,
+            "outline_description": current_outline.get("description", ""),
+            "outline_estimated_pages": current_outline.get("estimated_pages", 2),
+            "past_chapter_summary": getattr(past_chapter, "summary", "") or "None",
+        })
+
+        with transaction.atomic():
+            ChapterBlock.objects.filter(chapter=chapter).delete()
+            ChapterBlock.objects.bulk_create([
+                ChapterBlock(
+                    chapter=chapter,
+                    order=block.order,
+                    block_type=block.block_type,
+                    content=block.content,
+                    metadata=block.metadata or {},
+                )
+                for block in result.blocks
+            ])
+
+            chapter.summary = result.summary
+            chapter.status = EbookChapter.Status.COMPLETED
+            chapter.last_error = ""
+            chapter.save(update_fields=["summary", "status", "last_error", "updated_at"])
+
+            Ebook.objects.filter(pk=ebook_id).update(
+                last_completed_chapter=chapter.order,
+                status=Ebook.Status.DRAFTING,
+            )
+
+        return {
+            "stage": "drafting_chapters",
+            "current_chapter_order": chapter.order + 1,
+            "last_error": "",
+        }
+
+    except Exception as exc:
+        chapter.status = EbookChapter.Status.FAILED
+        chapter.failed_count = (chapter.failed_count or 0) + 1
+        chapter.last_error = str(exc)
+        chapter.save(update_fields=["status", "failed_count", "last_error", "updated_at"])
+
+        return {
+            "stage": "failed",
+            "current_chapter_order": chapter.order,
+            "last_error": str(exc),
+            "retry_count": (state.get("retry_count") or 0) + 1,
+        }
+    
+    
+    
+    
+    
+    
+    
+    
+
     
