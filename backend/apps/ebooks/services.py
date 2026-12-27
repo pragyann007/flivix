@@ -64,14 +64,29 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:b
                 room=room_id,
             )
         else:
-            await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-                status=Ebook.Status.COMPLETED
-            )
-            worker_sio.emit(
-                "ebook_completed",
-                {"ebook_id": ebook_id, "status": "COMPLETED"},
-                room=room_id,
-            )
+            state_values = state_snapshot.values if isinstance(state_snapshot.values, dict) else {}
+            if state_values.get("stage") == "failed":
+                await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
+                    status=Ebook.Status.FAILED
+                )
+                worker_sio.emit(
+                    "ebook_failed",
+                    {
+                        "ebook_id": ebook_id,
+                        "status": "FAILED",
+                        "error": state_values.get("last_error") or "Chapter generation failed.",
+                    },
+                    room=room_id,
+                )
+            else:
+                await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
+                    status=Ebook.Status.COMPLETED
+                )
+                worker_sio.emit(
+                    "ebook_completed",
+                    {"ebook_id": ebook_id, "status": "COMPLETED"},
+                    room=room_id,
+                )
 
 def generate_ebook(ebook_data, user_id, room_id):
     thread_id = f"ebook_{ebook_data.id}"

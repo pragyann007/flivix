@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework import status
 import os
@@ -63,8 +64,10 @@ class EbookView(APIView):
             room_id = f"room_{ebook.id}"
             
             if socket_id:
-
-                async_to_sync(sio.enter_room)(sid=socket_id, room=room_id)
+                try:
+                    async_to_sync(sio.enter_room)(sid=socket_id, room=room_id)
+                except Exception:
+                    pass
                 
 
 
@@ -85,19 +88,33 @@ class EbookOutlineApprovalView(APIView):
     def post(self, request, ebookId):
         ebook = get_object_or_404(Ebook, id=ebookId)
 
-        decision = request.data.get("decision")
+        if ebook.status != Ebook.Status.PAUSED:
+            return Response(
+                {"error": f"Ebook is currently '{ebook.status}', not awaiting outline approval."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        raw_decision = request.data.get("decision")
+        decision = "approve" if raw_decision == "approved" else raw_decision
         if decision not in ("approve", "revise"):
             return Response(
                 {"error": "decision must be 'approve' or 'revise'."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        revised_prompt = request.data.get("revised_prompt") if decision == "revise" else None
+        revised_prompt = (request.data.get("revised_prompt") or "").strip() if decision == "revise" else None
         if decision == "revise" and not revised_prompt:
             return Response(
                 {"error": "revised_prompt is required when decision is 'revise'."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        socket_id = request.data.get("socket_id")
+        if socket_id:
+            try:
+                async_to_sync(sio.enter_room)(sid=socket_id, room=f"room_{ebook.id}")
+            except Exception:
+                pass
 
         payload = {
             "decision": decision,
@@ -105,7 +122,10 @@ class EbookOutlineApprovalView(APIView):
         }
 
         try:
-            resume_generation.delay(ebook.id, payload)
+            with transaction.atomic():
+                ebook.status = Ebook.Status.QUEUED
+                ebook.save(update_fields=["status", "updated_at"])
+                transaction.on_commit(lambda: resume_generation.delay(ebook.id, payload))
         except Exception as e:
             return Response(
                 {"error": "Failed to queue generation task.", "details": str(e)},
@@ -113,8 +133,33 @@ class EbookOutlineApprovalView(APIView):
             )
 
         return Response(
-            {"message": "Approval received and agent started."},
+            {
+                "message": "Approval received and agent started.",
+                "ebook_id": ebook.id,
+                "decision": decision,
+            },
             status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class EbookDetailView(APIView):
+    def get(self, request, ebookId):
+        ebook = get_object_or_404(Ebook, id=ebookId)
+        chapters = list(
+            ebook.chapters.order_by("order").values("order", "name", "status")
+        )
+        return Response(
+            {
+                "ebook_id": ebook.id,
+                "status": ebook.status,
+                "title": ebook.title,
+                "short_description": ebook.short_description,
+                "actual_pages": ebook.actual_pages,
+                "last_completed_chapter": ebook.last_completed_chapter,
+                "outline": ebook.outline,
+                "chapters": chapters,
+            },
+            status=status.HTTP_200_OK,
         )
         
         

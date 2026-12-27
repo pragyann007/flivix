@@ -34,6 +34,22 @@ const nextConfig: NextConfig = {
       source: "/api/ebooks/",
       destination: `${apiTarget}/api/ebooks/`,
     },
+    {
+      source: "/api/ebooks/:id",
+      destination: `${apiTarget}/api/ebooks/:id/`,
+    },
+    {
+      source: "/api/ebooks/:id/",
+      destination: `${apiTarget}/api/ebooks/:id/`,
+    },
+    {
+      source: "/api/ebooks/:id/outline_approval",
+      destination: `${apiTarget}/api/ebooks/:id/outline_approval/`,
+    },
+    {
+      source: "/api/ebooks/:id/outline_approval/",
+      destination: `${apiTarget}/api/ebooks/:id/outline_approval/`,
+    },
   ];
 },
   turbopack: {

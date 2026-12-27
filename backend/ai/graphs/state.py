@@ -16,14 +16,14 @@ class EbookGraphState(TypedDict,total=False):
     
     ebook_id:int
     user_id:int
-    thread_id:int
+    thread_id:str
     
     user_prompt:str
     source:str
     
     stage:GraphStage
     human_stage:str
-    feedback:dict
+    feedback:str
     current_chapter_order:int
     total_chapters:int
     target_pages:int

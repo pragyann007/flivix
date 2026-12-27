@@ -114,10 +114,6 @@ export function WorkflowMap({
   const [isMoving, setIsMoving] = useState(false);
   const [facingLeft, setFacingLeft] = useState(false);
   const [walkPhase, setWalkPhase] = useState(0);
-  const [lastTravel, setLastTravel] = useState<{
-    distance: number;
-    durationMs: number;
-  }>({ distance: 0, durationMs: 0 });
 
   const currentPosRef = useRef<{ x: number; y: number }>({
     x: target.x,
@@ -141,7 +137,6 @@ export function WorkflowMap({
 
     const durationMs = Math.max(480, Math.min(1450, Math.round(distance * 3.8)));
     setFacingLeft(dx < -2);
-    setLastTravel({ distance: Math.round(distance), durationMs });
     setIsMoving(true);
 
     if (rafRef.current !== null) {
@@ -199,26 +194,19 @@ export function WorkflowMap({
           <h2 className="font-display text-lg font-bold text-[#1B1C19]">
             Live Pressroom Floorplan
           </h2>
-          <span className="border border-[#1B1C19] bg-[#F5F3EE] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#474743]">
+          <span className="border border-[#1B1C19] bg-[#F5F3EE] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#474743]">
             {isCompleted
-              ? "EDITION COMPLETE"
+              ? "Ready to Publish"
               : isWaitingHitl
-                ? "AWAITING PROOF APPROVAL"
+                ? "Waiting for Your Review"
                 : isMoving
-                  ? `MOVING TO ${target.label.toUpperCase()}`
-                  : `AT ${target.label.toUpperCase()}`}
+                  ? `Heading to ${target.label}`
+                  : `Working at ${target.label}`}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[10px] text-[#474743]">
-          <span className="border border-[#1B1C19] bg-[#FBF9F4] px-2 py-0.5">
-            POS: ({Math.round(charPos.x)}, {Math.round(charPos.y)})
-          </span>
-          {lastTravel.distance > 0 && (
-            <span className="border border-[#1B1C19] bg-[#FBF9F4] px-2 py-0.5">
-              DIST: {lastTravel.distance}px · {lastTravel.durationMs}ms
-            </span>
-          )}
+        <div className="font-mono text-[10px] uppercase tracking-wider text-[#474743]">
+          Step {target.order} of {WORKFLOW_STATIONS.length} · {target.role}
         </div>
       </div>
 

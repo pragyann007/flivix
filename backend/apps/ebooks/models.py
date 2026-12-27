@@ -59,7 +59,7 @@ class EbookChapter(models.Model):
     failed_count = models.PositiveIntegerField(default=0)
     last_error = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    summary = models.TextField()
+    summary = models.TextField(null=True,blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

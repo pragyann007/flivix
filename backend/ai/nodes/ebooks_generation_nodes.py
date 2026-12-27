@@ -66,7 +66,7 @@ def outline_node(state: EbookGraphState):
     revision_count = state.get("total_outline_revision_count", 0)
     feedback = (state.get("feedback") or "").strip()
 
-    if revision_count > 2:
+    if feedback and revision_count >= 2:
         raise ValueError("Outline revision count cannot exceed 2.")
 
     ebook = Ebook.objects.get(pk=state["ebook_id"])
@@ -117,6 +117,8 @@ def outline_node(state: EbookGraphState):
         "total_chapters": response.total_chapters,
         "current_chapter_order": 1,
         "total_outline_revision_count": revision_count + 1 if feedback else revision_count,
+        "feedback": "",
+        "human_stage": "",
     }
 
 def human_feedback_node(state: EbookGraphState):
@@ -129,18 +131,21 @@ def human_feedback_node(state: EbookGraphState):
         "short_description": ebook.short_description,
         "generated_outline": ebook.outline,
     })
-    
-   
 
-    if feedback.get("decison") == "approved":
+    if not isinstance(feedback, dict):
+        raise ValueError(f"Invalid human_feedback payload: {feedback}")
+
+    decision = feedback.get("decision") or feedback.get("decison")
+
+    if decision in ("approve", "approved"):
         return {
             "human_stage": "outline_approved",
-            "feedback": feedback.get("revised_prompt",""),
+            "feedback": "",
         }
-    elif feedback.get("decison")=="revise":
+    elif decision == "revise":
         return {
             "human_stage": "outline_revise",
-            "feedback": feedback.get("revised_prompt",""),
+            "feedback": (feedback.get("revised_prompt") or "").strip(),
         }
     else:
         raise ValueError(f"Invalid human_feedback payload: {feedback}")
@@ -153,6 +158,16 @@ def conditional_router_after_outline(state:EbookGraphState)->Literal["approve","
     
     elif state["human_stage"] == "outline_revise":
         return "revise"
+
+    raise ValueError(f"Unexpected human_stage: {state.get('human_stage')}")
+
+
+def conditional_router_after_chapter(state: EbookGraphState) -> Literal["next_chapter", "end"]:
+    if state.get("stage") == "completed":
+        return "end"
+    if state.get("stage") == "failed" and (state.get("retry_count") or 0) >= 3:
+        return "end"
+    return "next_chapter"
     
 
 from django.db import transaction

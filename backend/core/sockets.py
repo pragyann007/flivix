@@ -31,6 +31,8 @@ def get_ebook_snapshot(ebook_id):
         "ebook_id": ebook.id,
         "status": ebook.status,
         "title": ebook.title,
+        "short_description": ebook.short_description,
+        "outline": ebook.outline,
     }
   except Ebook.DoesNotExist:
     return None
@@ -50,7 +52,22 @@ async def handle_join_ebook_room(sid,data):
     snapshot = await get_ebook_snapshot(ebook_id=ebook_id)
 
     if snapshot:
-        await sio.emit("room_joined",snapshot,to=sid)
+        await sio.emit("room_joined",{
+            "ebook_id": snapshot["ebook_id"],
+            "status": snapshot["status"],
+            "title": snapshot["title"],
+        },to=sid)
+        if snapshot["status"] == Ebook.Status.PAUSED and snapshot.get("outline"):
+            await sio.emit("hitl_required",{
+                "ebook_id": snapshot["ebook_id"],
+                "payload": {
+                    "stage": "outline_approval",
+                    "ebook_id": snapshot["ebook_id"],
+                    "title": snapshot["title"],
+                    "short_description": snapshot["short_description"],
+                    "generated_outline": snapshot["outline"],
+                },
+            },to=sid)
         
 
     

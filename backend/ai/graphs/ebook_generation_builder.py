@@ -11,7 +11,14 @@ from ai.graphs.state import EbookGraphState
 from typing import Annotated
 
 
-from ai.nodes.ebooks_generation_nodes import  context_node,outline_node,chapter_node,human_feedback_node,conditional_router_after_outline
+from ai.nodes.ebooks_generation_nodes import (
+    context_node,
+    outline_node,
+    chapter_node,
+    human_feedback_node,
+    conditional_router_after_outline,
+    conditional_router_after_chapter,
+)
 
 builder = StateGraph(EbookGraphState)
 
@@ -36,7 +43,14 @@ builder.add_conditional_edges(
         # "manual_edit": END,
     },
 )
-builder.add_edge("chapter_node", END)
+builder.add_conditional_edges(
+    "chapter_node",
+    conditional_router_after_chapter,
+    {
+        "next_chapter": "chapter_node",
+        "end": END,
+    },
+)
 
 
 # Build and Compile Graph

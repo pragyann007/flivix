@@ -10,6 +10,8 @@ let socketInstance: Socket | null = null;
 /**
  * Returns the single reusable Socket.IO client instance for the browser session.
  */
+
+
 export function getSocket(): Socket {
   if (!socketInstance) {
     socketInstance = io(SOCKET_URL, {

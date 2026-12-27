@@ -29,6 +29,12 @@ export interface EbookCompletedEvent {
   status: string;
 }
 
+export interface EbookFailedEvent {
+  ebook_id: number;
+  status?: string;
+  error?: string;
+}
+
 export interface RoomJoinedEvent {
   ebook_id: number;
   status: string;
@@ -36,8 +42,21 @@ export interface RoomJoinedEvent {
 }
 
 export type HitlDecisionPayload =
-  | { approved: true; notes?: string }
-  | { revise: true; feedback?: string };
+  | { decision: "approve" }
+  | { decision: "revise"; revised_prompt: string };
+
+export interface EbookStatusResponse {
+  ok: boolean;
+  ebook_id?: number;
+  status?: string;
+  title?: string;
+  short_description?: string;
+  actual_pages?: number;
+  last_completed_chapter?: number;
+  outline?: OutlineChapterItem[];
+  chapters?: Array<{ order: number; name: string; status: string }>;
+  error?: string;
+}
 
 export interface StartEbookParams {
   prompt: string;
@@ -120,6 +139,88 @@ export async function startEbookGeneration(
         err instanceof Error
           ? `Network error contacting /api/ebooks/: ${err.message}`
           : "Network error contacting /api/ebooks/.",
+    };
+  }
+}
+
+export async function submitOutlineApproval(params: {
+  ebookId: number;
+  decision: "approve" | "revise";
+  revisedPrompt?: string;
+  socketId?: string;
+}): Promise<{ ok: boolean; message?: string; error?: string }> {
+  try {
+    const res = await fetch(`/api/ebooks/${params.ebookId}/outline_approval/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        decision: params.decision,
+        revised_prompt: params.revisedPrompt,
+        socket_id: params.socketId,
+      }),
+    });
+
+    const data = (await res.json().catch(() => null)) as {
+      message?: string;
+      error?: string;
+      detail?: string;
+    } | null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error:
+          data?.error ||
+          data?.message ||
+          data?.detail ||
+          `Could not submit your decision (HTTP ${res.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      message: data?.message,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? `Connection error: ${err.message}`
+          : "Connection error while sending your decision.",
+    };
+  }
+}
+
+export async function fetchEbookStatus(
+  ebookId: number
+): Promise<EbookStatusResponse> {
+  try {
+    const res = await fetch(`/api/ebooks/${ebookId}/`, {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    const data = (await res.json().catch(() => null)) as
+      | (Omit<EbookStatusResponse, "ok"> & { detail?: string })
+      | null;
+
+    if (!res.ok || !data) {
+      return {
+        ok: false,
+        error: data?.detail || `Failed to check book progress (HTTP ${res.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      ...data,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Network error checking progress.",
     };
   }
 }
