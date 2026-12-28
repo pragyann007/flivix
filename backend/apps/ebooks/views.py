@@ -7,15 +7,34 @@ import os
 from rest_framework.parsers import FormParser,JSONParser,MultiPartParser
 from knowledge.service import process_file,extract_text_from_file
 from django.db import transaction
-from .models import Ebook
+from .models import Ebook,EbookChapter,ChapterBlock
 from .tasks import generate_ebook_task,resume_generation
 from core.sockets import sio
 from asgiref.sync import async_to_sync
-
+from django.db.models import Prefetch
+from .serializers import EbookSerializer
+from rest_framework.permissions import AllowAny
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    permission_classes=[AllowAny]
     def get(self, request):
-       ebooks = Ebook.objects.filter()
+      blocks_qs = ChapterBlock.objects.order_by("order", "id")
+
+      chapters_qs = (
+            EbookChapter.objects.order_by("order", "id")
+            .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
+        )
+
+      ebooks = (
+            Ebook.objects.all()
+            .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
+        )
+      serialiser = EbookSerializer(ebooks,many=True)
+
+      return Response({
+           "ebooks":serialiser.data
+       },status=status.HTTP_200_OK)
+
 
     def post(self,request):
         
