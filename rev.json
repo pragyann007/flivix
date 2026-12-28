@@ -1,0 +1,84 @@
+{
+  "summary": "Chapter 1 covers the foundational failure mode of unthrottled traffic spikes crashing an API server, explaining resource exhaustion, connection pools, thread saturation, and contrasting naive request-response loops with resilient asynchronous design.",
+  "blocks": [
+    {
+      "order": 1,
+      "block_type": "prose",
+      "content": "It is 2:14 AM. Your phone buzzes with a high-priority alert. The API gateway is throwing 504 Gateway Timeouts, database CPU usage is pegged at 100%, and incoming requests are queuing up until the process runs completely out of memory and crashes. You didn't write buggy business logic; your system simply did not know how to say no.",
+      "metadata": {
+        "style": "lead",
+        "section": "Opening"
+      }
+    },
+    {
+      "order": 2,
+      "block_type": "stat_highlight",
+      "content": "100% CPU utilization and immediate thread starvation triggered by an unthrottled traffic spike.",
+      "metadata": {
+        "value": "504 Timeout",
+        "label": "Production Incident Trigger",
+        "context": "API gateway exhaustion under burst traffic"
+      }
+    },
+    {
+      "order": 3,
+      "block_type": "prose",
+      "content": "When builders start out, we write code that assumes an ideal world: requests arrive linearly, resources are infinite, and every downstream service responds instantly. But production is hostile. When a traffic spike hits, your application server frantically spawns threads or opens database connections for every single incoming request. That is the naive request-response trap.",
+      "metadata": {
+        "style": "body",
+        "section": null
+      }
+    },
+    {
+      "order": 4,
+      "block_type": "comparison",
+      "content": "Contrasting the naive synchronous request-response loop with a resilient asynchronous mindset.",
+      "metadata": {
+        "left_title": "Naive Synchronous Model",
+        "right_title": "Resilient Asynchronous Model",
+        "rows": [
+          {
+            "left": "Spawns a thread or connection for every incoming HTTP request.",
+            "right": "Accepts work instantly and offloads heavy tasks to a managed queue."
+          },
+          {
+            "left": "Blocks the main event loop or thread pool during slow DB queries.",
+            "right": "Protects system resources using strict backpressure limits."
+          },
+          {
+            "left": "Fails catastrophically under load spikes with OOM errors.",
+            "right": "Gracefully sheds load or queues requests when capacity is reached."
+          }
+        ]
+      }
+    },
+    {
+      "order": 5,
+      "block_type": "code",
+      "content": "// The Naive Pattern: Direct synchronous handling under heavy load\napp.post('/api/workflows', async (req, res) => {\n  // Heavy synchronous processing blocking the thread pool\n  const result = await heavyDatabaseAndAIComputation(req.body);\n  return res.json({ success: true, data: result });\n});",
+      "metadata": {
+        "language": "typescript",
+        "caption": "Naive Express handler that blocks under load",
+        "filename": "naive-handler.ts"
+      }
+    },
+    {
+      "order": 6,
+      "block_type": "callout",
+      "content": "Resource exhaustion isn't a code bug—it is an architectural mismatch between infinite demand and finite physical hardware. Stop accepting connections you cannot process.",
+      "metadata": {
+        "variant": "warning",
+        "title": "Architectural Mismatch"
+      }
+    },
+    {
+      "order": 7,
+      "block_type": "prose",
+      "content": "To survive production, we need to decouple request ingestion from execution. Instead of letting HTTP workers choke on heavy jobs, we immediately push work into a background queue like BullMQ backed by Redis, returning an immediate 202 Accepted status. This keeps the main server fast, shields the database from connection storms, and gives us complete control over our processing throughput.",
+      "metadata": {
+        "style": "body",
+        "section": "Decoupling"
+      }
+    }
+  ]
+}

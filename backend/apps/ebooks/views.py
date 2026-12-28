@@ -7,6 +7,7 @@ import os
 from rest_framework.parsers import FormParser,JSONParser,MultiPartParser
 from knowledge.service import process_file,extract_text_from_file
 from django.db import transaction
+from django.http import HttpResponse
 from .models import Ebook,EbookChapter,ChapterBlock
 from .tasks import generate_ebook_task,resume_generation
 from core.sockets import sio
@@ -14,13 +15,18 @@ from asgiref.sync import async_to_sync
 from django.db.models import Prefetch
 from .serializers import EbookSerializer,PlainEbookSerialiser
 from rest_framework.permissions import AllowAny
+from django.template.loader import render_to_string
+from .nomrlaisers import normalise_db_ebook
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     permission_classes=[AllowAny]
     def get(self, request):
 
     
-        ebooks = Ebook.objects.filter(user__id=request.user.id)
+        ebooks = Ebook.objects.all()
+        
+        if not ebooks:
+            return Response(status=status.HTTP_404_NOT_FOUND)
         serialiser = PlainEbookSerialiser(ebooks,many=True)
 
         return Response({
@@ -182,8 +188,8 @@ class EbookDetailView(APIView):
 
             
             
-class EbookPdfView(APIView):
-    
+class EbookPreviewView(APIView):
+    permission_classes=[AllowAny]
     # view the ebook pdf
 
     def get(self,request,ebookId):
@@ -194,17 +200,26 @@ class EbookPdfView(APIView):
             .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
         )
 
-        ebooks = (
+        ebook = (
             # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
-            Ebook.objects.filter(id=ebookId
-                                    
-                                    
-                                    )
+            Ebook.objects.filter(id=ebookId )
             .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
         )
         # serialiser = EbookSerializer(ebooks,many=True)
         
-        re
+        normalised = normalise_db_ebook(ebook).model_dump()
+        
+        html = render_to_string(
+            "ebooks/themes/minimalist_html_theme.html",
+            {"book":normalised}
+        )
+        return HttpResponse(html, content_type="text/html; charset=utf-8")
+        
+        # return Response({
+        #     "html":html,
+            
+            
+        # })
     
         
         
