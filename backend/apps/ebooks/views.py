@@ -12,26 +12,18 @@ from .tasks import generate_ebook_task,resume_generation
 from core.sockets import sio
 from asgiref.sync import async_to_sync
 from django.db.models import Prefetch
-from .serializers import EbookSerializer
+from .serializers import EbookSerializer,PlainEbookSerialiser
 from rest_framework.permissions import AllowAny
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     permission_classes=[AllowAny]
     def get(self, request):
-      blocks_qs = ChapterBlock.objects.order_by("order", "id")
 
-      chapters_qs = (
-            EbookChapter.objects.order_by("order", "id")
-            .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
-        )
+    
+        ebooks = Ebook.objects.filter(user__id=request.user.id)
+        serialiser = PlainEbookSerialiser(ebooks,many=True)
 
-      ebooks = (
-            Ebook.objects.all()
-            .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
-        )
-      serialiser = EbookSerializer(ebooks,many=True)
-
-      return Response({
+        return Response({
            "ebooks":serialiser.data
        },status=status.HTTP_200_OK)
 
@@ -167,27 +159,54 @@ class EbookOutlineApprovalView(APIView):
 
 
 class EbookDetailView(APIView):
+    permission_classes=[AllowAny]
     def get(self, request, ebookId):
-        ebook = get_object_or_404(Ebook, id=ebookId,user=request.user)
-        chapters = list(
-            ebook.chapters.order_by("order").values("order", "name", "status")
-        )
-        return Response(
-            {
-                "ebook_id": ebook.id,
-                "status": ebook.status,
-                "title": ebook.title,
-                "short_description": ebook.short_description,
-                "actual_pages": ebook.actual_pages,
-                "last_completed_chapter": ebook.last_completed_chapter,
-                "outline": ebook.outline,
-                "chapters": chapters,
-            },
-            status=status.HTTP_200_OK,
-        )
-        
-        
+          blocks_qs = ChapterBlock.objects.order_by("order", "id")
 
+          chapters_qs = (
+                EbookChapter.objects.order_by("order", "id")
+                .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
+            )
+
+          ebooks = (
+                # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
+                Ebook.objects.filter(id=ebookId
+                                     
+                                     
+                                     )
+                .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
+            )
+          serialiser = EbookSerializer(ebooks,many=True)
+          
+          return Response({"data":serialiser.data},status=status.HTTP_200_OK)
+
+            
+            
+class EbookPdfView(APIView):
+    
+    # view the ebook pdf
+
+    def get(self,request,ebookId):
+        blocks_qs = ChapterBlock.objects.order_by("order", "id")
+
+        chapters_qs = (
+            EbookChapter.objects.order_by("order", "id")
+            .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
+        )
+
+        ebooks = (
+            # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
+            Ebook.objects.filter(id=ebookId
+                                    
+                                    
+                                    )
+            .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
+        )
+        # serialiser = EbookSerializer(ebooks,many=True)
+        
+        re
+    
+        
         
 
 

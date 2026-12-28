@@ -58,3 +58,9 @@ class EbookSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        
+class PlainEbookSerialiser(serializers.ModelSerializer):
+    
+    class Meta:
+        model=Ebook
+        fields="__all__"
