@@ -203,7 +203,7 @@ class EbookPreviewView(APIView):
         ebook = (
             # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
             Ebook.objects.filter(id=ebookId )
-            .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
+            .prefetch_related(Prefetch("chapters", queryset=chapters_qs)).first()
         )
         # serialiser = EbookSerializer(ebooks,many=True)
         

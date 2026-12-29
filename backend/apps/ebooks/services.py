@@ -1,6 +1,7 @@
 import asyncio
 from urllib.parse import quote_plus
 from django.conf import settings
+from django.db import close_old_connections
 from asgiref.sync import sync_to_async
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
@@ -15,6 +16,25 @@ import sys
 
 TRACKED_NODES = {"context_generate_node", "outline_generate_node","chapter_node","human_feedback_node"}
 
+
+async def _update_ebook(ebook_id, **fields):
+    """Update the ebook from the event loop thread.
+
+    The worker keeps connections open for a long time. A pooler can close an
+    idle connection at any time, so we drop unusable connections before and
+    after the query. Without this the task fails with
+    "the connection is closed" and the generation never starts.
+    """
+
+    def _run():
+        close_old_connections()
+        try:
+            Ebook.objects.filter(id=ebook_id).update(**fields)
+        finally:
+            close_old_connections()
+
+    await sync_to_async(_run, thread_sensitive=True)()
+
 def get_django_pg_uri() -> str:
     db = settings.DATABASES["default"]
     user = quote_plus(str(db.get("USER", "")))
@@ -25,10 +45,13 @@ def get_django_pg_uri() -> str:
     return f"postgresql://{user}:{password}@{host}:{port}/{name}"
 
 async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:bool,in_payload):
+    
+    print("STEP1 GR",is_hitl)
     db_uri = get_django_pg_uri()
 
     # AsyncPostgresSaver is required because we use astream_events & aget_state
     async with AsyncPostgresSaver.from_conn_string(db_uri) as checkpointer:
+        print("STEP2 GR",is_hitl)
         graph = get_ebook_graph(checkpointer=checkpointer)
 
         async for event in graph.astream_events(initial_state, config=config, version="v2") if not is_hitl else graph.astream_events(Command(
@@ -49,10 +72,26 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:b
 
         state_snapshot = await graph.aget_state(config=config)
 
-        if state_snapshot.next:
-            await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-                status=Ebook.Status.PAUSED
+        if is_hitl and not any(task.interrupts for task in state_snapshot.tasks):
+            # Nothing is waiting for the human any more. Do not report a
+            # paused ebook when the graph has nothing to resume.
+            await _update_ebook(ebook_id, status=Ebook.Status.FAILED)
+            worker_sio.emit(
+                "ebook_failed",
+                {
+                    "ebook_id": ebook_id,
+                    "status": "FAILED",
+                    "error": "No pending approval found for this ebook. Start a new generation.",
+                },
+                room=room_id,
             )
+            return
+        
+        print("FINAL_NEXT:", state_snapshot.next, "STAGE:", (state_snapshot.values or {}).get("stage"))
+        print("INTERRUPTS:", [i.value for t in state_snapshot.tasks for i in t.interrupts])
+
+        if state_snapshot.next:
+            await _update_ebook(ebook_id, status=Ebook.Status.PAUSED)
             interrupt_payload = (
                 state_snapshot.tasks[0].interrupts[0].value
                 if state_snapshot.tasks and state_snapshot.tasks[0].interrupts
@@ -66,9 +105,8 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:b
         else:
             state_values = state_snapshot.values if isinstance(state_snapshot.values, dict) else {}
             if state_values.get("stage") == "failed":
-                await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-                    status=Ebook.Status.FAILED
-                )
+                print("STEP3 FAIL",state_values)
+                await _update_ebook(ebook_id, status=Ebook.Status.FAILED)
                 worker_sio.emit(
                     "ebook_failed",
                     {
@@ -79,9 +117,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:b
                     room=room_id,
                 )
             else:
-                await sync_to_async(Ebook.objects.filter(id=ebook_id).update)(
-                    status=Ebook.Status.COMPLETED
-                )
+                await _update_ebook(ebook_id, status=Ebook.Status.COMPLETED)
                 worker_sio.emit(
                     "ebook_completed",
                     {"ebook_id": ebook_id, "status": "COMPLETED"},
@@ -112,6 +148,7 @@ def generate_ebook(ebook_data, user_id, room_id):
 
 
 def resume_ebook(ebook_id,room_id,in_payload):
+    print("RESUMINGGGG")
     
     config = {
         "configurable":{

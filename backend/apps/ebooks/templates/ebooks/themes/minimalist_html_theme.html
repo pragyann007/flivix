@@ -1,251 +1,265 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resilient Distributed Systems</title><style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--mut:#626a73;--line:#e3ded3;--card:#f3f0e8;--acc:#a8431f;--code:#171b22;--codefg:#e4e8ef}
-@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e3dc;--mut:#9aa1ab;--line:#2e333b;--card:#1d2026;--acc:#f08a5d;--code:#0c0e12}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 Georgia,"Times New Roman",serif}
-main{max-width:760px;margin:auto;padding:0 22px 80px}
-h1,h2,h3,h4,.kicker,.tag,table,.bar,figcaption,nav,.num,.lab,ol.flow,ol.seq{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-h1{font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.08;margin:.2em 0}
-h2{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2;margin:.2em 0 .5em}
-h3{margin:2em 0 .3em}h4{margin:2em 0 .6em;font-size:1rem}
-a{color:var(--acc);text-decoration:none}
-#cover{min-height:92vh;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--line)}
-#cover .sub{font:1.35rem/1.4 system-ui,sans-serif;color:var(--acc)}
-#cover p.desc{color:var(--mut)}
-#contents{padding:50px 0;border-bottom:1px solid var(--line)}
-#contents li{margin:.6em 0}
-article{padding-top:70px}
-.kicker,.tag{color:var(--acc);text-transform:uppercase;letter-spacing:.12em;font-size:.75rem;font-weight:700}
-.deck{color:var(--mut);font-style:italic;border-bottom:1px solid var(--line);padding-bottom:1.4em}
-.lead{font-size:1.15em}
-p code,td code,li code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.85em}
-aside,.check,.summary{background:var(--card);border-radius:8px;padding:18px 22px;margin:1.8em 0}
-aside p{margin:.4em 0}.callout{border-left:4px solid var(--acc)}.callout strong{display:block}
-.stat{text-align:center}.num{font-size:2.4rem;font-weight:800;color:var(--acc)}.lab{font-weight:700}.ctx{color:var(--mut);font-size:.9em}
-blockquote{margin:2em 0;padding:0 24px;border-left:4px solid var(--acc);font-size:1.25em;font-style:italic}
-cite{font-size:.75em;color:var(--mut)}
-figure{margin:2em 0}
-.code{background:var(--code);border-radius:8px;overflow:hidden;color:var(--codefg)}
-.bar{padding:8px 16px;font-size:.75rem;color:#9aa4b2;border-bottom:1px solid #2b313b}
-pre{margin:0;padding:16px;overflow-x:auto;font:13px/1.6 ui-monospace,Consolas,monospace}
-.code figcaption{padding:10px 16px;font-size:.8rem;color:#9aa4b2;border-top:1px solid #2b313b}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem;line-height:1.5}
-th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}th{background:var(--card)}
-.diagram{border:1px solid var(--line);border-radius:8px;padding:18px}.diagram figcaption{font-size:.85rem;color:var(--mut);margin-bottom:14px}
-ol.flow{list-style:none;padding:0;margin:0;text-align:center;font-size:.9rem}
-ol.flow li{border:1px solid var(--acc);border-radius:6px;padding:8px 12px}
-ol.flow li+li{margin-top:28px;position:relative}ol.flow li+li:before{content:"↓";position:absolute;top:-27px;left:50%;color:var(--acc)}
-ol.seq{font-size:.9rem}ol.seq li{margin:.7em 0}ol.seq span{display:block;color:var(--mut)}
-.check ul{list-style:none;padding:0;margin:0}.check li{padding-left:1.7em;position:relative;margin:.5em 0}.check li:before{content:"☐";position:absolute;left:0;color:var(--acc)}
-.check h4,.summary h4{margin-top:0}
-.pn{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;margin-top:3em;font-size:.9rem}
-@media(max-width:560px){body{font-size:17px}thead{display:none}tr,td{display:block}tr{margin-bottom:12px}td:before{content:attr(data-h);display:block;font-weight:700;color:var(--acc)}}
-@media print{:root{--bg:#fff;--fg:#000;--card:#f4f4f4;--code:#f4f4f4;--codefg:#000;--line:#ccc;--mut:#444}body{font-size:11pt}article,#contents{break-before:page}pre{white-space:pre-wrap}.pn{display:none}figure,aside,table{break-inside:avoid}}
-</style></head>
-<body><main>
-<section id="cover"><h1>Resilient Distributed Systems</h1><p class="sub">Backpressure, Idempotency, and Failure Recovery in Production</p><p class="desc">A practical, first-principles field guide for builders and solo founders tackling real-world backend bottlenecks, asynchronous task pipelines, and resilient failure recovery.</p><p><a href="#contents">Contents ↓</a></p></section>
-<nav id="contents"><h2>Contents</h2><ol><li><a href="#ch1">The 2 AM Production Outage: Why Simple Architectures Break</a></li><li><a href="#ch2">Mastering Backpressure in Asynchronous Pipelines</a></li><li><a href="#ch3">Idempotency at Scale: Making Retries Safe</a></li><li><a href="#ch4">Designing Fault-Tolerant Task Queues and Execution Engines</a></li><li><a href="#ch5">Real-Time Visibility: Streaming Execution State</a></li><li><a href="#ch6">Failure Recovery, Circuit Breakers, and Graceful Degradation</a></li></ol></nav>
-<article id="ch1"><header><div class="kicker">Chapter 1</div><h2>The 2 AM Production Outage: Why Simple Architectures Break</h2><p class="deck">Start with a concrete failure mode where an unthrottled traffic spike crashes an API server. Break down the core mental model of resource exhaustion, connection pools, and thread saturation, contrasting a naive request-response loop with a resilient asynchronous mindset.</p></header><p class="">It is 2:14 AM. Your phone buzzes with a high-priority alert. The API gateway is throwing 504 Gateway Timeouts, database CPU usage is pegged at 100%, and incoming requests are queuing up until the process runs completely out of memory and crashes. You didn't write buggy business logic; your system simply did not know how to say no.</p><aside class="stat"><div class="num">504 Timeout</div><div class="lab">Production Incident Trigger</div><p>100% CPU utilization and immediate thread starvation triggered by an unthrottled traffic spike.</p></aside><p class="">When builders start out, we write code that assumes an ideal world: requests arrive linearly, resources are infinite, and every downstream service responds instantly. But production is hostile. When a traffic spike hits, your application server frantically spawns threads or opens database connections for every single incoming request. That is the naive request-response trap.</p><h4>Contrasting the naive synchronous request-response loop with a resilient asynchronous mindset.</h4><div class="scroll"><table><thead><tr><th>Naive Synchronous Model</th><th>Resilient Asynchronous Model</th></tr></thead><tbody><tr><td data-h="Naive Synchronous Model">Spawns a thread or connection for every incoming HTTP request.</td><td data-h="Resilient Asynchronous Model">Accepts work instantly and offloads heavy tasks to a managed queue.</td></tr><tr><td data-h="Naive Synchronous Model">Blocks the main event loop or thread pool during slow DB queries.</td><td data-h="Resilient Asynchronous Model">Protects system resources using strict backpressure limits.</td></tr><tr><td data-h="Naive Synchronous Model">Fails catastrophically under load spikes with OOM errors.</td><td data-h="Resilient Asynchronous Model">Gracefully sheds load or queues requests when capacity is reached.</td></tr></tbody></table></div><figure class="code"><div class="bar">typescript</div><pre><code>// The Naive Pattern: Direct synchronous handling under heavy load
-app.post('/api/workflows', async (req, res) =&gt; {
-  // Heavy synchronous processing blocking the thread pool
-  const result = await heavyDatabaseAndAIComputation(req.body);
-  return res.json({ success: true, data: result });
-});</code></pre><figcaption>Naive Express handler that blocks under load</figcaption></figure><aside class="callout warning"><span class="tag">warning</span><p>Resource exhaustion isn't a code bug—it is an architectural mismatch between infinite demand and finite physical hardware. Stop accepting connections you cannot process.</p></aside><p class="">To survive production, we need to decouple request ingestion from execution. Instead of letting HTTP workers choke on heavy jobs, we immediately push work into a background queue like BullMQ backed by Redis, returning an immediate 202 Accepted status. This keeps the main server fast, shields the database from connection storms, and gives us complete control over our processing throughput.</p><section class="summary"><h4>Chapter summary</h4><p>Chapter 1 covers the foundational failure mode of unthrottled traffic spikes crashing an API server, explaining resource exhaustion, connection pools, thread saturation, and contrasting naive request-response loops with resilient asynchronous design.</p></section><nav class="pn"><a href="#cover">← Cover</a><a href="#ch2">Next →</a></nav></article><article id="ch2"><header><div class="kicker">Chapter 2</div><h2>Mastering Backpressure in Asynchronous Pipelines</h2><p class="deck">Examine how systems handle mismatched consumer and producer speeds. Contrast naive unbounded queues with bounded buffers, pull-based flows, and Redis-backed task distribution using BullMQ to protect main servers from being overwhelmed.</p></header><p class="">In Chapter 1, we looked at how unthrottled traffic spikes flatten an API server through connection pool starvation and thread saturation. But what happens when your incoming requests are technically valid, fast to ingest, but trigger downstream tasks that take orders of magnitude longer to execute? You have entered the classic producer-consumer speed mismatch zone. If you do not manage backpressure, your system is not a pipeline; it is an unexploded memory bomb.</p><aside class="stat"><div class="num">0 bytes</div><p>Available RAM left on a Node.js process after an unthrottled loop pushes 500,000 heavy JSON payloads into an in-memory array.</p><p class="ctx">The exact threshold where V8 crashes with an Out-Of-Memory (OOM) error.</p></aside><p class="">The most common naive implementation I see when reviewing codebases is the in-memory array or native JavaScript <code>EventEmitter</code> acting as an event bus. You accept a webhook or an API trigger, push it to a local array or fire an async task without a concurrency cap, and assume the CPU will just 'figure it out.' Let us look at what that naive pattern looks like and why it fails in production.</p><figure class="code"><div class="bar">typescript</div><pre><code>// The Naive In-Memory Queue: Guaranteed OOM under heavy load
-import { EventEmitter } from 'events';
-
-class NaivePipeline extends EventEmitter {}
-const pipeline = new NaivePipeline();
-
-const taskQueue = [];
-
-// Producer endpoint simulation
-app.post('/webhook', async (req, res) =&gt; {
-  const payload = req.body;
-  // Unbounded growth: adding items faster than they are processed
-  taskQueue.push(payload);
-  pipeline.emit('process');
-  return res.status(202).json({ status: 'Accepted' });
-});
-
-// Consumer listener
-pipeline.on('process', async () =&gt; {
-  if (taskQueue.length === 0) return;
-  const task = taskQueue.shift();
-  // Heavy async workload (e.g., AI document parsing or database batch insert)
-  await heavyComputation(task);
-});</code></pre><figcaption>The naive approach: unconstrained memory growth and zero concurrency control.</figcaption></figure><aside class="callout warning"><span class="tag">warning</span><strong>The Memory Leak Trap</strong><p>Why this breaks: JavaScript operates on a single-threaded event loop. Pushing hundreds of thousands of items into an array while spawning concurrent promises without a hard limit will quickly exhaust your heap size. More importantly, if your Node process crashes mid-flight, every single queued task sitting in that memory array vanishes instantly.</p></aside><h4>Contrasting naive in-memory handling with a production-grade Redis-backed queue like BullMQ.</h4><div class="scroll"><table><thead><tr><th>Naive In-Memory Pipeline</th><th>BullMQ / Redis-Backed Pipeline</th></tr></thead><tbody><tr><td data-h="Naive In-Memory Pipeline">Tasks stored in RAM arrays (<code>Array.push</code>)</td><td data-h="BullMQ / Redis-Backed Pipeline">Persistent storage in Redis lists/streams</td></tr><tr><td data-h="Naive In-Memory Pipeline">Zero visibility into queue depth or latency</td><td data-h="BullMQ / Redis-Backed Pipeline">Real-time metrics, counts, and job statuses</td></tr><tr><td data-h="Naive In-Memory Pipeline">Process crash = permanent data loss</td><td data-h="BullMQ / Redis-Backed Pipeline">Automatic job recovery and retry mechanisms</td></tr><tr><td data-h="Naive In-Memory Pipeline">Unbounded concurrency crushing the CPU</td><td data-h="BullMQ / Redis-Backed Pipeline">Strict worker concurrency limits (<code>concurrency: 5</code>)</td></tr></tbody></table></div><p class="">To protect your main server from being overwhelmed, you have to decouple ingestion from execution. Offload heavy lifting into background queues using Redis. When building automation tools or heavy data pipelines, I rely on BullMQ because it gives you precise control over worker concurrency, rate limiting, and backpressure without reinventing the wheel at the state-machine level.</p><figure class="code"><div class="bar">typescript</div><pre><code>import { Queue, Worker } from 'bullmq';
-import IORedis from 'ioredis';
-
-const connection = new IORedis({ host: 'localhost', port: 6379, maxRetriesPerRequest: null });
-
-// 1. Decouple ingestion: Producer adds to Redis
-const automationQueue = new Queue('automation-workflows', { connection });
-
-export async function enqueueWorkflowStep(workflowId: string, payload: any) {
-  await automationQueue.add('execute-step', { workflowId, payload }, {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 1000,
-    },
-    removeOnComplete: true,
-  });
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ book.title }}</title>
+<meta name="description" content="{{ book.subtitle }}">
+<style>
+/* ---------- Page setup (literal colours: safest inside @page) ---------- */
+@page {
+  size: A4;
+  margin: 22mm 18mm;
+  @top-left { content: string(booktitle); font: 8pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #6b7580; }
+  @top-right { content: string(chapter); font: 8pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #6b7580; }
+  @bottom-right { content: counter(page); font: 9pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #17202a; }
+}
+@page :first {
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-right { content: none; }
 }
 
-// 2. Control consumption: Worker processes with strict concurrency limits
-const worker = new Worker('automation-workflows', async (job) =&gt; {
-  const { workflowId, payload } = job.data;
-  await executeHeavyWorkflowGraph(workflowId, payload);
-}, {
-  connection,
-  concurrency: 5, // Hard cap: only 5 jobs run concurrently on this worker instance
-});
-
-worker.on('failed', (job, err) =&gt; {
-  console.error(`Job ${job?.id} failed with error: ${err.message}`);
-});</code></pre><figcaption>Production Pattern: Decoupled ingestion and strict concurrency enforcement via BullMQ.</figcaption></figure><section class="check"><h4>Production Backpressure Checklist before shipping your next pipeline:</h4><ul><li>Ensure no queue or array in your application code grows unbounded without a max length or drop policy.</li><li>Set explicit worker concurrency caps matching your database connection pool and CPU limits.</li><li>Offload state persistence to an external broker like Redis rather than keeping task state in process memory.</li><li>Implement rate limiters on producer entry points if incoming webhooks or user triggers spike uncontrollably.</li><li>Monitor queue lag and memory utilization in real-time to catch blockages before they cascade.</li></ul></section><section class="summary"><h4>Chapter summary</h4><p>Chapter 2 dives straight into the mechanics of backpressure in asynchronous pipelines, exploring mismatched speeds between producers and consumers, the failure modes of naive unbounded memory queues, and how to implement robust rate control using Redis-backed task distribution via BullMQ.</p></section><nav class="pn"><a href="#ch1">← Previous</a><a href="#ch3">Next →</a></nav></article><article id="ch3"><header><div class="kicker">Chapter 3</div><h2>Idempotency at Scale: Making Retries Safe</h2><p class="deck">Tackle the reality that networks fail and clients retry blindly. Break down idempotency keys, database unique constraints, distributed locking, and how to safely execute state mutations multiple times without side effects.</p></header><p class="lead">Let's be real: networks drop packets, load balancers time out, and clients panic. When your payment gateway or webhook consumer stops responding for three seconds, the client doesn't wait to check if the transaction went through. It just fires the exact same request again. If your backend isn't built to handle duplicate traffic, that blind retry turns into a double charge, a duplicated database record, or worse, corrupted state. Idempotency isn't an optional enterprise feature; it's the core boundary that keeps your system from eating itself alive the moment reality gets messy.</p><aside class="callout warning"><span class="tag">warning</span><strong>The First-Principles Definition</strong><p>An idempotent operation can be applied multiple times without changing the result beyond the initial application. If a client sends a charge request three times due to network drops, your ledger should reflect exactly one deduction.</p></aside><h4>Comparing naive state mutations with production-ready idempotency layers.</h4><div class="scroll"><table><thead><tr><th>Naive Implementation</th><th>Production Pattern</th></tr></thead><tbody><tr><td data-h="Naive Implementation">Direct SQL INSERT on every incoming API request.</td><td data-h="Production Pattern">Check idempotency key, acquire distributed lock, execute, persist result.</td></tr><tr><td data-h="Naive Implementation">Fails under concurrent retries, causing duplicate records.</td><td data-h="Production Pattern">Guarantees single execution via database unique constraints or Redis state tracking.</td></tr><tr><td data-h="Naive Implementation">Throws unhandled foreign key or duplicate key errors to the client.</td><td data-h="Production Pattern">Returns the cached original response payload transparently on duplicate requests.</td></tr></tbody></table></div><p class="">The naive way developers handle this is by checking if a record exists using a standard SELECT query before running an INSERT. Under high concurrency or rapid-fire retries from a misbehaving client, race conditions ruin your day. Two requests hit your server at the exact same millisecond, both pass the SELECT check, and both write duplicate entries. To make this bulletproof, you need atomic database constraints combined with explicit idempotency keys passed straight from the client.</p><figure class="code"><div class="bar">typescript</div><pre><code>import { Request, Response } from 'express';
-import Redis from 'ioredis';
-
-const redis = new Redis(process.env.REDIS_URL);
-
-export async function handlePayment(req: Request, res: Response) {
-  const idempotencyKey = req.headers['x-idempotency-key'] as string;
-  if (!idempotencyKey) {
-    return res.status(400.json({ error: 'Missing x-idempotency-key header' });
-  }
-
-  const lockKey = `lock:${idempotencyKey}`;
-  const resultKey = `result:${idempotencyKey}`;
-
-  // Check if we already processed this request
-  const cachedResult = await redis.get(resultKey);
-  if (cachedResult) {
-    return res.status(200).json(JSON.parse(cachedResult));
-  }
-
-  // Acquire a distributed lock with a short TTL to prevent race conditions
-  const acquired = await redis.set(lockKey, 'locked', 'EX', 10, 'NX');
-  if (!acquired) {
-    return res.status(409).json({ error: 'Concurrent request in progress. Try again later.' });
-  }
-
-  try {
-    // Execute core business logic
-    const chargeResult = await processLedgerTransaction(req.body);
-    
-    // Cache the response permanently or semi-permanently
-    await redis.set(resultKey, JSON.stringify(chargeResult), 'EX', 86400);
-    
-    return res.status(200).json(chargeResult);
-  } finally {
-    await redis.del(lockKey);
-  }
-}</code></pre><figcaption>Production-grade idempotency middleware pattern using Redis for locking and response caching.</figcaption></figure><section class="check"><h4>Review your state mutation pipelines against this production checklist:</h4><ul><li>Every mutating API endpoint requires an explicit idempotency key header.</li><li>Database tables handling unique user actions enforce unique indexes on business keys.</li><li>Distributed locks prevent parallel execution of identical active keys.</li><li>Previous successful responses are cached and replayed identically on retry.</li><li>Lock TTLs are configured defensively to prevent deadlocks if workers crash mid-execution.</li></ul></section><section class="summary"><h4>Chapter summary</h4><p>Chapter 3 focuses on Idempotency at Scale, tackling blind client retries, database unique constraints, distributed locking, and safe state mutations.</p></section><nav class="pn"><a href="#ch2">← Previous</a><a href="#ch4">Next →</a></nav></article><article id="ch4"><header><div class="kicker">Chapter 4</div><h2>Designing Fault-Tolerant Task Queues and Execution Engines</h2><p class="deck">Walk through the architecture of custom execution engines using DAGs and topological sorting. Show how to offload heavy tasks into background queues and handle partial workflow failures without corrupting system state.</p></header><p class="">When you are building automation tools, data processing pipelines, or multi-step AI orchestration workflows, you quickly hit a wall with sequential execution. Users do not just want linear A-to-B scripts; they want branching logic, parallel task execution, and conditional steps. That means you are suddenly forced to build a workflow execution engine. If you do not design that engine from first principles, your backend will lock up under concurrent runs, state updates will race against each other, and a single downstream timeout will corrupt your entire execution graph.</p><aside class="callout warning"><span class="tag">warning</span><p>The Real-World Bottleneck: Trying to execute a complex, non-linear workflow by recursively triggering HTTP endpoints or running heavy loops on the main Node.js event loop will instantly crash your production server. Heavy tasks must be decoupled, scheduled, and serialized using a proper Directed Acyclic Graph (DAG) and background workers.</p></aside><p class="">Let's look at the mental model. A workflow is fundamentally a Directed Acyclic Graph (DAG). Nodes represent individual operations—such as calling an LLM, writing to a database, or sending a webhook—and edges represent dependencies. Node B cannot run until Node A completes successfully. To execute this safely in production, your engine needs two core capabilities: determining the exact execution order via topological sorting, and offloading the actual compute steps to an isolated background queue.</p><figure class="diagram"><figcaption>DAG Execution Pipeline: Client Request -&gt; API Gateway -&gt; Custom Engine (Kahn's Algorithm) -&gt; Redis/BullMQ Worker Pool -&gt; State DB</figcaption><ol class="flow"><li>Client Request</li><li>API Gateway</li><li>Custom Engine: Topological Sort</li><li>BullMQ / Redis Task Queue</li><li>Worker Pool: Node Execution</li><li>PostgreSQL State DB</li></ol></figure><p class="">The naive implementation most developers try first is maintaining a simple counter or checking database flags inside a messy loop. When a workflow scales past ten nodes with parallel branches, this approach fails catastrophically due to race conditions and missing dependency checks. You need a deterministic sorting algorithm like Kahn's algorithm to compute execution layers before scheduling tasks.</p><figure class="code"><div class="bar">typescript</div><pre><code>import { Queue } from 'bullmq';
-import { Redis } from 'ioredis';
-
-const connection = new Redis({ host: 'localhost', port: 6379, maxRetriesPerRequest: null });
-const workflowQueue = new Queue('workflow-execution', { connection });
-
-interface WorkflowNode {
-  id: string;
-  dependencies: string[];
-  taskType: string;
-  payload: Record&lt;string, any&gt;;
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+  --paper: #ffffff; --ink: #17202a; --muted: #5f6b76; --rule: #d9dee3;
+  --wash: #f5f7f8; --accent: #1f6670;
+  --serif: "Source Serif 4", "Charter", "DejaVu Serif", Georgia, serif;
+  --sans: "Inter", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace;
 }
 
-export async function dispatchWorkflow(workflowId: string, nodes: WorkflowNode[]) {
-  // Using Kahn's algorithm or topological sorting to group nodes by execution layer
-  const executionLayers = topologicalSort(nodes);
-  
-  for (const [layerIndex, layerNodes] of executionLayers.entries()) {
-    const jobs = layerNodes.map(node =&gt; ({
-      name: node.taskType,
-      data: { workflowId, nodeId: node.id, payload: node.payload },
-      opts: { jobId: `${workflowId}:${node.id}`, attempts: 3, backoff: { type: 'exponential', delay: 2000 } }
-    }));
-    
-    // Wait for the current layer to finish before pushing the next batch if synchronous dependency is strictly required
-    await workflowQueue.addBulk(jobs);
-  }
-}</code></pre><figcaption>Production-grade workflow dispatcher using BullMQ and Redis for robust background offloading.</figcaption></figure><h4>Naive Implementation vs. Production Pattern</h4><div class="scroll"><table><thead><tr><th>Naive Approach</th><th>Production Pattern</th></tr></thead><tbody><tr><td data-h="Naive Approach">Executing tasks sequentially inside the main API request thread using async/await loops.</td><td data-h="Production Pattern">Offloading execution steps into persistent background queues (BullMQ/Redis) managed by a DAG engine.</td></tr></tbody></table></div><section class="check"><h4>Production Checklist for Resilient Task Queues</h4><ul><li>Ensure every node in the workflow graph has a deterministic, idempotent unique key.</li><li>Configure strict retry limits and exponential backoff on all background jobs.</li><li>Persist execution state changes atomically to prevent half-finished workflow corruptions.</li><li>Stream live progress to the frontend using WebSockets or Socket.io without blocking backend worker threads.</li></ul></section><section class="summary"><h4>Chapter summary</h4><p>Chapter 4 of Resilient Distributed Systems, covering custom execution engines using DAGs, Kahn's algorithm for topological sorting, offloading heavy workloads to background queues like BullMQ and Redis, and handling partial workflow failures without corrupting state.</p></section><nav class="pn"><a href="#ch3">← Previous</a><a href="#ch5">Next →</a></nav></article><article id="ch5"><header><div class="kicker">Chapter 5</div><h2>Real-Time Visibility: Streaming Execution State</h2><p class="deck">Explore how to keep users informed during long-running asynchronous processes. Integrate Socket.io and persistent state stores to stream live execution progress and workflow statuses directly to client dashboards without blocking backend workers.</p></header><p class="lead">Let's talk about the silent killer of user trust in asynchronous backend systems: the eternal loading spinner. You offload a heavy DAG execution to a background queue using BullMQ and Redis. The backend API responds instantly with a 202 Accepted. Great. But what does the user see? A dead spinning wheel on the frontend dashboard, waiting blindly for a monolithic HTTP request to finish.</p><blockquote><p>If your user has to manually refresh the page to see if their multi-step workflow succeeded or crashed at node 4, your asynchronous architecture is leaking internal complexity straight into the user experience.</p><cite>— Sushant, On real-time feedback loops</cite></blockquote><p class="">Polling APIs every two seconds is a lazy anti-pattern that murders your database with connection spikes. If you have fifty concurrent users running automation workflows with ten nodes each, polling translates to hundreds of unnecessary read queries per second against your Postgres or Redis instance. We need a live, event-driven streaming layer that hooks directly into our worker execution loop without bottlenecking the main server.</p><h4>Comparing HTTP Polling versus WebSockets with Event-Driven Workers for execution visibility.</h4><div class="scroll"><table><thead><tr><th>Naive HTTP Polling</th><th>Socket.io Event Streaming</th></tr></thead><tbody><tr><td data-h="Naive HTTP Polling">O(N) database read load per polling interval</td><td data-h="Socket.io Event Streaming">O(1) persistent socket connection per active client</td></tr><tr><td data-h="Naive HTTP Polling">High latency between state change and UI update</td><td data-h="Socket.io Event Streaming">Instantaneous push notification on node state transition</td></tr><tr><td data-h="Naive HTTP Polling">Wasted bandwidth on empty status check requests</td><td data-h="Socket.io Event Streaming">Zero wasted polling bandwidth</td></tr><tr><td data-h="Naive HTTP Polling">Breaks down completely under high concurrent loads</td><td data-h="Socket.io Event Streaming">Scales smoothly with dedicated Socket.io adapter layers</td></tr></tbody></table></div><p class="">To build a robust real-time tracking layer, we need to decouple our execution workers from our websocket gateway. When a background worker processes a node in our DAG, it shouldn't hold a direct websocket reference—workers are stateless and ephemeral. Instead, the worker publishes state updates to a Redis pub/sub channel, which our gateway server listens to and fans out to the appropriate client room.</p><figure class="diagram"><figcaption>Architecture for streaming workflow execution states from background workers to frontend dashboards.</figcaption><ol class="seq"><li><b>Client → Gateway (Socket.io)</b><span>Connect &amp; Join Workflow Room (workflow_123)</span></li><li><b>Background Worker (BullMQ) → Redis Pub/Sub</b><span>Publish Node Status (node_2: running)</span></li><li><b>Redis Pub/Sub → Gateway (Socket.io)</b><span>Broadcast Event</span></li><li><b>Gateway (Socket.io) → Client</b><span>Emit 'workflow_update' (node_2: running)</span></li></ol></figure><p class="">Here is how you wire up a production-ready event publisher inside your execution worker engine using Redis and Socket.io, ensuring that every state transition—from pending to running, completed, or failed—is instantly beamed to the client dashboard.</p><figure class="code"><div class="bar">gateway-and-worker.ts · typescript</div><pre><code>import { Server } from 'socket.io';
-import { createClient } from 'redis';
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 10.5pt/1.62 var(--serif); }
+a { color: inherit; text-decoration: none; }
+p { margin: 0 0 9pt; orphans: 3; widows: 3; }
+h1, h2, h3 { font-family: var(--sans); line-height: 1.18; break-after: avoid; }
+h2 { font-size: 14pt; margin: 20pt 0 8pt; }
+h3 { font-size: 11pt; margin: 0 0 4pt; }
+code { font-family: var(--mono); font-size: .87em; background: var(--wash); padding: 0 2pt; overflow-wrap: anywhere; }
+img { max-width: 100%; }
+figure { margin: 14pt 0; }
+pre { margin: 0; font: 8.5pt/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+pre code { font-size: inherit; background: none; padding: 0; }
+pre, table, .callout, .quote, .stat-card, .diagram-box, .code-block, .checklist li, tr { break-inside: avoid; }
 
-const redisPublisher = createClient({ url: process.env.REDIS_URL });
-const redisSubscriber = createClient({ url: process.env.REDIS_URL });
+/* ---------- Cover ---------- */
+.cover { position: relative; height: 245mm; break-after: page; }
+.cover-rule { width: 28mm; border-top: 3pt solid var(--accent); margin-bottom: 14pt; }
+.cover h1 { string-set: booktitle content(); font-size: 36pt; letter-spacing: -.02em; margin: 58mm 0 14pt; max-width: 150mm; overflow-wrap: anywhere; }
+.cover-subtitle { font-size: 15pt; line-height: 1.45; color: var(--muted); max-width: 125mm; }
+.cover-meta { position: absolute; bottom: 0; left: 0; right: 0; border-top: .75pt solid var(--rule); padding-top: 8pt; font: 8pt/1.6 var(--sans); color: var(--muted); }
 
-export function setupWebSocketGateway(httpServer: any) {
-  const io = new Server(httpServer, {
-    cors: { origin: '*' },
-  });
+/* ---------- Contents ---------- */
+.toc h2 { font-size: 22pt; margin: 0 0 22pt; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { break-inside: avoid; border-bottom: .5pt solid var(--rule); }
+.toc a { display: block; padding: 9pt 0; font: 11pt/1.4 var(--sans); }
+.toc-num { display: inline-block; width: 11mm; color: var(--accent); font-weight: 700; }
 
-  redisSubscriber.connect();
-  redisSubscriber.subscribe('workflow-events', (message) =&gt; {
-    const event = JSON.parse(message);
-    // Broadcast directly to the specific workflow room
-    io.to(`workflow:${event.workflowId}`).emit('execution_update', event);
-  });
+/* ---------- Chapters ---------- */
+.chapter { break-before: page; }
+.chapter-head { margin: 8mm 0 24pt; padding-bottom: 16pt; border-bottom: .75pt solid var(--ink); break-inside: avoid; break-after: avoid; }
+.kicker { margin: 0 0 6pt; font: 600 10pt var(--sans); color: var(--accent); }
+.chapter h1 { string-set: chapter content(); margin: 0; font-size: 25pt; letter-spacing: -.015em; }
+.summary { margin: 10pt 0 0; font-size: 12.5pt; font-style: italic; color: var(--muted); }
+.prose-lead { font-size: 12.5pt; line-height: 1.6; }
 
-  io.on('connection', (socket) =&gt; {
-    socket.on('join_workflow', (workflowId) =&gt; {
-      socket.join(`workflow:${workflowId}`);
-    });
-  });
+/* ---------- Icons ---------- */
+.icon { position: absolute; width: 18px; height: 18px; }
+
+/* ---------- Quote ---------- */
+.quote { margin: 18pt 0; padding: 2pt 0 2pt 16pt; border-left: 2.5pt solid var(--accent); }
+.quote blockquote { margin: 0; font-size: 13pt; font-style: italic; line-height: 1.55; }
+.quote figcaption { margin-top: 6pt; font: 8.5pt var(--sans); color: var(--muted); }
+
+/* ---------- Callouts ---------- */
+.callout { position: relative; margin: 14pt 0; padding: 10pt 12pt 10pt 36pt; background: var(--wash); border-left: 3pt solid #3b6ea5; }
+.callout .icon { left: 11pt; top: 11pt; }
+.callout p { margin: 0; font-size: 9.8pt; }
+.callout-tip { border-left-color: #3f7d5a; }
+.callout-warning { border-left-color: #a8741a; }
+.callout-danger { border-left-color: #a63d3d; }
+
+/* ---------- Stat ---------- */
+.stat-card { position: relative; margin: 18pt 0; padding: 12pt 0 12pt 30pt; border-top: .75pt solid var(--rule); border-bottom: .75pt solid var(--rule); }
+.stat-card .icon { left: 0; top: 18pt; }
+.stat-value { font: 700 30pt/1.1 var(--sans); color: var(--accent); overflow-wrap: anywhere; }
+.stat-label { font: 600 10.5pt var(--sans); margin: 3pt 0 5pt; }
+.stat-card p { margin: 0; }
+.note { font: 8.5pt/1.5 var(--sans); color: var(--muted); }
+.stat-card .note { margin-top: 5pt; }
+
+/* ---------- Comparison ---------- */
+table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 14pt 0; font: 9pt/1.5 var(--sans); }
+caption, figcaption { text-align: left; }
+caption { padding-bottom: 6pt; font-weight: 600; break-after: avoid; }
+thead { display: table-header-group; }
+th, td { padding: 7pt 9pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-bottom: .5pt solid var(--rule); }
+th { border-bottom: 1.25pt solid var(--ink); }
+td + td, th + th { border-left: .5pt solid var(--rule); }
+
+/* ---------- Checklist ---------- */
+.checklist { margin: 14pt 0; }
+.checklist ul { list-style: none; margin: 0; padding: 0; }
+.checklist li { position: relative; padding: 4pt 0 4pt 22pt; }
+.checklist .icon { left: 0; top: 4pt; width: 16px; height: 16px; }
+
+/* ---------- Code ---------- */
+.code-block { border: .75pt solid var(--rule); border-radius: 5pt; }
+.code-bar { padding: 5pt 9pt; background: var(--wash); border-bottom: .75pt solid var(--rule); border-radius: 5pt 5pt 0 0; font: 8pt/1.6 var(--mono); break-after: avoid; overflow: hidden; }
+.dots { display: inline-block; margin-right: 8pt; vertical-align: middle; }
+.badge { float: right; margin-left: 8pt; padding: 0 5pt; border: .5pt solid var(--accent); border-radius: 3pt; color: var(--accent); }
+.code-block pre { padding: 10pt; }
+.code-block figcaption { padding: 5pt 10pt; border-top: .5pt solid var(--rule); }
+
+/* ---------- Diagram ---------- */
+.diagram-box { padding: 10pt; border: .75pt dashed var(--rule); border-radius: 4pt; }
+.diagram-box img { display: block; margin: 0 auto; max-height: 200mm; }
+.diagram-box figcaption { margin-top: 8pt; }
+
+/* ---------- Print only: page-numbered contents ---------- */
+@media print {
+  .toc a::after { content: " " leader(".") " " target-counter(attr(href), page); color: #5f6b76; }
 }
 
-// Inside your background worker execution loop:
-export async function reportNodeStatus(workflowId: string, nodeId: string, status: string) {
-  const payload = JSON.stringify({ workflowId, nodeId, status, timestamp: Date.now() });
-  await redisPublisher.publish('workflow-events', payload);
-}</code></pre></figure><aside class="callout warning"><span class="tag">warning</span><p>Production Caveat: Always ensure your frontend handles reconnection logic gracefully. If a client drops their websocket connection for three seconds while a node is running, they must fetch the latest snapshot state via REST upon reconnection before resuming the real-time stream.</p></aside><section class="check"><h4>Real-Time Visibility Implementation Checklist</h4><ul><li>Isolate websocket gateways from heavy background task workers using Redis pub/sub.</li><li>Organize clients into isolated rooms per workflow ID to prevent cross-tenant data leaks.</li><li>Persist final node states in PostgreSQL or MongoDB so reconnecting clients never lose history.</li><li>Incorporate heartbeat intervals to detect and prune dead client connections cleanly.</li></ul></section><section class="summary"><h4>Chapter summary</h4><p>Chapter 5 of Resilient Distributed Systems focuses on Real-Time Visibility and Streaming Execution State. It covers integrating Socket.io with persistent state stores to stream live workflow statuses and execution progress directly to client dashboards without blocking backend workers, maintaining high responsiveness in distributed pipelines.</p></section><nav class="pn"><a href="#ch4">← Previous</a><a href="#ch6">Next →</a></nav></article><article id="ch6"><header><div class="kicker">Chapter 6</div><h2>Failure Recovery, Circuit Breakers, and Graceful Degradation</h2><p class="deck">Wrap up with production patterns for handling cascading downstream failures. Implement circuit breakers, exponential backoff with jitter, and dead-letter queues to ensure your distributed system heals itself under pressure.</p></header><h3>Introduction</h3><p class="">Let us talk about what happens when everything goes completely wrong at 2 AM. Your primary database hits connection limits, a downstream third-party webhook provider starts timing out, or an upstream microservice starts hammering your ingestion endpoint with garbage payloads. If your system is built on blind hope and optimistic API calls, a single minor bottleneck will cascade across your entire cluster until every worker thread is exhausted and your service is completely dead. Real distributed systems engineering is not about writing code that never fails; it is about writing code that fails cleanly, contains the blast radius, and heals itself automatically without waking you up.</p><blockquote><p>In a distributed system, hope is not a strategy. If a downstream service can fail, it will fail—and your architecture must assume it is already down.</p><cite>— Sushant</cite></blockquote><aside class="callout warning"><span class="tag">warning</span><p>Cascading failures occur when a localized timeout or resource bottleneck propagates upstream, turning a minor degraded dependency into a total system outage due to thread pool exhaustion and retried requests.</p></aside><h3>The Resiliency Triad</h3><p class="">To stop cascading failures, we rely on three core mechanisms working together: Circuit Breakers to stop calling dead dependencies instantly, Exponential Backoff with Jitter to prevent thundering herds when services recover, and Dead-Letter Queues (DLQs) to isolate poison pill messages without halting the pipeline.</p><figure class="diagram"><figcaption>State transitions of a production-grade circuit breaker.</figcaption><ol class="flow"><li>Closed (Normal Operations)</li><li>Failure Threshold Exceeded</li><li>Open (Fail Fast / Short Circuit)</li><li>Timeout Expired</li><li>Half-Open (Probe Request)</li><li>Success (Back to Closed) or Failure (Back to Open)</li></ol></figure><figure class="code"><div class="bar">circuitBreaker.ts · typescript</div><pre><code>import { CircuitBreaker } from 'opossum';
+/* ---------- Browser preview only ---------- */
+@media screen {
+  body { max-width: 210mm; margin: 0 auto; padding: 32px clamp(20px, 6vw, 18mm); }
+  .cover { height: auto; min-height: 85vh; padding-bottom: 80px; }
+  .cover h1 { margin-top: 18vh; font-size: clamp(28pt, 7vw, 36pt); }
+  .toc, .chapter { padding-top: 56px; border-top: 1px solid var(--rule); margin-top: 56px; }
+  .toc a { display: flex; align-items: baseline; }
+  .toc-num { flex: 0 0 11mm; }
+  .toc a::after { content: ""; flex: 1; min-width: 24px; margin-left: 8px; border-bottom: 2px dotted var(--rule); }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #14181d; --ink: #e6e9ec; --muted: #9ea8b2; --rule: #343c45; --wash: #1d232a; --accent: #6fbac2; }
+}
+</style>
+</head>
+<body>
 
-const asyncFunctionThatMightFail = async (payload) =&gt; {
-  const response = await fetch('https://api.unstable-thirdparty.com/process', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw new Error('Downstream service error');
-  return response.json();
-};
+<header class="cover">
+  <h1>{{ book.title }}</h1>
+  <div class="cover-rule"></div>
+  {% if book.subtitle %}<p class="cover-subtitle">{{ book.subtitle }}</p>{% endif %}
+  <div class="cover-meta">
+    {{ book.chapters|length }} chapter{{ book.chapters|length|pluralize }}<br>
+    Edition {{ book.content_hash|slice:":12" }}
+  </div>
+</header>
 
-const options = {
-  timeout: 3000,
-  errorThresholdPercentage: 50,
-  resetTimeout: 10000,
-};
+{% if book.toc %}
+<nav class="toc" aria-label="Table of contents">
+  <h2>Contents</h2>
+  <ol>
+    {% for item in book.toc %}
+    <li><a href="#{{ item.anchor }}"><span class="toc-num">{{ item.order }}</span><span>{{ item.name }}</span></a></li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}
 
-const breaker = new CircuitBreaker(asyncFunctionThatMightFail, options);
+<main>
+{% for ch in book.chapters %}
+<section class="chapter" id="{{ ch.anchor }}">
+  <header class="chapter-head">
+    <p class="kicker">Chapter {{ ch.order }}</p>
+    <h1>{{ ch.name }}</h1>
+    {% if ch.summary %}<p class="summary">{{ ch.summary }}</p>{% endif %}
+  </header>
 
-breaker.fallback(() =&gt; ({ status: 'queued_for_later', message: 'Downstream unavailable. Handled gracefully.' }));
+  {% for block in ch.blocks %}
 
-export const executeWithCircuitBreaker = async (payload) =&gt; {
-  try {
-    return await breaker.fire(payload);
-  } catch (error) {
-    console.error('Circuit breaker tripped:', error.message);
-    return { status: 'failed', error: error.message };
-  }
-};</code></pre></figure><h3>Circuit Breakers in Action</h3><p class="">Notice what happens when the circuit is open. Instead of waiting three seconds for a TCP timeout on every single incoming request—which quickly exhausts your Node.js event loop or worker thread pool—the circuit breaker fails instantly and executes the fallback path. This keeps your application responsive even when external dependencies are completely unresponsive.</p><h4>Naive Retry vs. Exponential Backoff with Jitter</h4><div class="scroll"><table><thead><tr><th>Strategy</th><th>Behavior Under Load</th><th>Server Impact</th></tr></thead><tbody><tr><td data-h="Strategy">Naive Retry</td><td data-h="Behavior Under Load">Retries immediately at fixed intervals (e.g., every 1s).</td><td data-h="Server Impact">Creates a synchronization wave (thundering herd) that keeps the downstream service pinned at 100% CPU.</td></tr><tr><td data-h="Strategy">Exponential Backoff + Jitter</td><td data-h="Behavior Under Load">Doubles wait time per attempt (1s, 2s, 4s) plus random jitter.</td><td data-h="Server Impact">Spreads out retry requests randomly over time, allowing the recovering server to catch up smoothly.</td></tr></tbody></table></div><figure class="code"><div class="bar">backoff.ts · typescript</div><pre><code>export async function retryWithBackoff&lt;T&gt;(
-  fn: () =&gt; Promise&lt;T&gt;,
-  maxRetries = 3,
-  baseDelay = 1000
-): Promise&lt;T&gt; {
-  let attempt = 0;
-  while (true) {
-    try {
-      return await fn();
-    } catch (error) {
-      attempt++;
-      if (attempt &gt; maxRetries) {
-        throw error;
-      }
-      const exponentialDelay = baseDelay * Math.pow(2, attempt - 1);
-      const jitter = Math.random() * 200;
-      const totalDelay = exponentialDelay + jitter;
-      
-      console.warn(`Attempt ${attempt} failed. Retrying in ${Math.round(totalDelay)}ms...`);
-      await new Promise((resolve) =&gt; setTimeout(resolve, totalDelay));
-    }
-  }
-}</code></pre></figure><h3>The Importance of Jitter</h3><p class="">Adding jitter is not an optional aesthetic choice; it is a fundamental survival requirement. If fifty background workers experience a network partition and reconnect at the exact same second, zero-jitter backoff means they will hammer your database simultaneously every single second. Random jitter de-synchronizes them instantly.</p><aside class="callout tip"><span class="tag">tip</span><p>Never let a malformed payload (poison pill) infinite-loop through your queue workers. Catch processing exceptions, log the stack trace, and route the offending task directly to a Dead-Letter Queue for manual inspection.</p></aside><section class="check"><h4>Production Resiliency Audit Checklist</h4><ul><li>Circuit breakers installed on all external HTTP and RPC calls</li><li>Timeouts explicitly configured on every network socket and database query</li><li>Exponential backoff implemented with randomized jitter on all retry loops</li><li>Dead-letter queues configured for background workers to catch unhandled poison pills</li><li>Health check endpoints responding independently of heavy database connections</li></ul></section><h3>Conclusion</h3><p class="">When you combine circuit breakers, backoff with jitter, and dead-letter queues, you move away from fragile systems that require constant manual intervention. Your distributed pipeline becomes self-healing, containing faults locally and preserving overall system uptime under extreme stress.</p><section class="summary"><h4>Chapter summary</h4><p>Chapter 6 covers failure recovery, circuit breakers, exponential backoff with jitter, and dead-letter queues to prevent cascading downstream failures and ensure distributed systems self-heal under production pressure.</p></section><nav class="pn"><a href="#ch5">← Previous</a><a href="#contents">Contents ↑</a></nav></article>
-</main></body></html>
+    {% if block.type == "prose" %}
+      {% if block.section %}{% ifchanged block.section %}<h2>{{ block.section }}</h2>{% endifchanged %}{% endif %}
+      <p class="prose-{{ block.style|default:'body' }}">{{ block.html|safe }}</p>
+
+    {% elif block.type == "quote" %}
+      <figure class="quote">
+        <blockquote>{{ block.html|safe }}</blockquote>
+        {% if block.author or block.context %}
+        <figcaption>{% if block.author %}<strong>{{ block.author }}</strong>{% endif %}{% if block.author and block.context %}, {% endif %}{{ block.context }}</figcaption>
+        {% endif %}
+      </figure>
+
+    {% elif block.type == "callout" %}
+      <aside class="callout callout-{{ block.variant }}">
+        {% if block.variant == "tip" %}
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#3f7d5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+        {% elif block.variant == "warning" %}
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#a8741a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 9v5M12 17.5v.01"/></svg>
+        {% elif block.variant == "danger" %}
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#a63d3d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zM12 7v6M12 17v.01"/></svg>
+        {% else %}
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#3b6ea5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.01"/></svg>
+        {% endif %}
+        {% if block.title %}<h3>{{ block.title }}</h3>{% endif %}
+        <p>{{ block.html|safe }}</p>
+      </aside>
+
+    {% elif block.type == "stat_highlight" %}
+      <div class="stat-card">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#2f858f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>
+        <div class="stat-value">{{ block.value }}</div>
+        <div class="stat-label">{{ block.label }}</div>
+        {% if block.html %}<p>{{ block.html|safe }}</p>{% endif %}
+        {% if block.caption %}<div class="note">{{ block.caption }}</div>{% endif %}
+      </div>
+
+    {% elif block.type == "comparison" %}
+      <table>
+        {% if block.caption %}<caption>{{ block.caption }}</caption>{% endif %}
+        <thead><tr><th scope="col">{{ block.left_title }}</th><th scope="col">{{ block.right_title }}</th></tr></thead>
+        <tbody>
+          {% for row in block.rows %}
+          <tr><td>{{ row.left|safe }}</td><td>{{ row.right|safe }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    {% elif block.type == "checklist" %}
+      <div class="checklist">
+        {% if block.title %}<h3>{{ block.title }}</h3>{% endif %}
+        <ul>
+          {% for item in block.items %}
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#2f858f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg>{{ item|safe }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    {% elif block.type == "code" %}
+      <figure class="code-block">
+        <div class="code-bar">
+          {% if block.language %}<span class="badge">{{ block.language }}</span>{% endif %}
+          <svg class="dots" width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="#d9675f"/><circle cx="15" cy="4" r="3" fill="#d9a441"/><circle cx="26" cy="4" r="3" fill="#5a9e6f"/></svg>
+          {{ block.filename }}
+        </div>
+        {# code_escaped is pre-escaped: |safe stops Django escaping it a second time. #}
+        <pre><code class="language-{{ block.language }}">{{ block.code_escaped|safe }}</code></pre>
+        {% if block.caption %}<figcaption class="note">{{ block.caption }}</figcaption>{% endif %}
+      </figure>
+
+    {% elif block.type == "diagram" %}
+      <figure class="diagram-box">
+        {% if block.svg_url %}
+          <img src="{{ block.svg_url }}" alt="{{ block.caption|default:'Diagram' }}">
+        {% else %}
+          {% if block.mode == "mermaid" %}<div class="note">Mermaid source{% if block.syntax %} ({{ block.syntax }}){% endif %}</div>{% endif %}
+          <pre><code>{{ block.text_escaped|safe }}</code></pre>
+        {% endif %}
+        {% if block.caption %}<figcaption class="note">{{ block.caption }}</figcaption>{% endif %}
+      </figure>
+    {% endif %}
+
+  {% endfor %}
+</section>
+{% endfor %}
+</main>
+
+</body>
+</html>

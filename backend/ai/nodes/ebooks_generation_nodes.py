@@ -7,6 +7,7 @@ from ai.ai_models import outline_generate_model,chapter_generate_model
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.types import interrupt
 from typing import Literal
+from django.db import close_old_connections
 from django.db.models import Prefetch
 from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT
 
@@ -17,6 +18,7 @@ def context_node(state:EbookGraphState):
 
     """
     from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
+    close_old_connections()
     ebook_id = state["ebook_id"]
     user_id = state["user_id"]    
 
@@ -61,6 +63,8 @@ import json
 def outline_node(state: EbookGraphState):
     """Generates a structured book outline, saves metadata to Ebook, and creates pending EbookChapter rows."""
     from apps.ebooks.models import Ebook, EbookChapter
+
+    close_old_connections()
 
     target_pages = state.get("target_pages") or 10
     revision_count = state.get("total_outline_revision_count", 0)
@@ -122,6 +126,7 @@ def outline_node(state: EbookGraphState):
     }
 
 def human_feedback_node(state: EbookGraphState):
+    close_old_connections()
     ebook = Ebook.objects.only("title", "short_description", "outline").get(pk=state["ebook_id"])
     print("HUMAN FEEDBACK")
     feedback = interrupt({
@@ -173,7 +178,16 @@ def conditional_router_after_chapter(state: EbookGraphState) -> Literal["next_ch
 from django.db import transaction
 
 
+def _block_metadata(block) -> dict:
+    """The model returns pydantic objects here. A JSONField needs plain dicts."""
+    meta = getattr(block, "metadata", None)
+    if hasattr(meta, "model_dump"):
+        return meta.model_dump(mode="json")
+    return meta or {}
+
+
 def chapter_node(state: EbookGraphState):
+    close_old_connections()
     ebook_id = state["ebook_id"]
     target_order = state.get("current_chapter_order") or 1
 
@@ -259,7 +273,7 @@ def chapter_node(state: EbookGraphState):
                     order=block.order,
                     block_type=block.block_type,
                     content=block.content,
-                    metadata=block.metadata or {},
+                    metadata=_block_metadata(block),
                 )
                 for block in result.blocks
             ])
