@@ -1,15 +1,15 @@
 from ai.graphs.state import EbookGraphState
-from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
+from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock,EbookThemeModel
 from apps.knowledge.models import DigitalPersona,KnowledgeChunk,KnowledgeSource
 from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
-from ai.ai_models import outline_generate_model,chapter_generate_model
+from ai.ai_models import outline_generate_model,chapter_generate_model,theme_generate_model
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.types import interrupt
 from typing import Literal
 from django.db import close_old_connections
 from django.db.models import Prefetch
-from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT
+from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT,THEME_GENERATE_PROMPT
 
 def context_node(state:EbookGraphState):
     
@@ -175,6 +175,79 @@ def conditional_router_after_chapter(state: EbookGraphState) -> Literal["next_ch
     return "next_chapter"
     
 
+def theme_generate_node(state: EbookGraphState):
+    ebook = Ebook.objects.get(pk=state["ebook_id"])
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", THEME_GENERATE_PROMPT),
+            ("user", "Generate theme as ordered"),
+        ]
+    )
+
+    chain = prompt | theme_generate_model
+
+    outlines = ebook.outline or []
+    outline = "\n".join(
+        f"{getattr(item, 'title', '').strip()}: {getattr(item, 'description', '').strip()}"
+        for item in outlines
+        if item
+    )
+
+    response = chain.invoke(
+        {
+            "user_persona": state.get("persona_summary") or "",
+            "domain_expertise": state.get("domain_expertise") or "",
+            "preferred_theme": state.get("prefered_theme") or state.get("preferred_theme") or "none",
+            "ebook_context": state.get("retreived_context_summary") or "",
+            "outline_summary": outline,
+        }
+    )
+
+    themes = list(response.themes or [])
+    if themes:
+        prior_idx = next((i for i, t in enumerate(themes) if t.is_prior), 0)
+        for i, t in enumerate(themes):
+            t.is_prior = i == prior_idx
+
+    user_id = state["user_id"]
+    theme_objs = [
+        EbookThemeModel(
+            template_key=theme.template_key,
+            ebook=ebook,
+            created_by_id=user_id,
+            slug=theme.slug,
+            name=theme.name,
+            rationale=theme.rationale,
+            is_ai_suggested=bool(theme.is_ai_suggested),
+            is_prior=bool(theme.is_prior),
+            tokens=theme.tokens.model_dump() if hasattr(theme.tokens, "model_dump") else theme.tokens,
+        )
+        for theme in themes
+    ]
+
+    with transaction.atomic():
+        EbookThemeModel.objects.filter(ebook=ebook, is_prior=True).update(is_prior=False)
+        created_themes = EbookThemeModel.objects.bulk_create(
+            theme_objs,
+            ignore_conflicts=True,
+        )
+
+    prior_theme = next((t for t in created_themes if t.is_prior), None) or (
+        created_themes[0] if created_themes else None
+    )
+
+    return {
+        "theme_ids": [t.id for t in created_themes],
+        "selected_theme_id": prior_theme.id if prior_theme else None,
+        "stage": "theme_generated",
+    }
+    
+    
+    
+    
+    
+    
 from django.db import transaction
 
 

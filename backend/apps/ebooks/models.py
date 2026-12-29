@@ -122,3 +122,66 @@ class ChapterBlock(models.Model):
 
     def __str__(self):
         return f"Ch.{self.chapter_id} [{self.block_type}] #{self.order}"
+    
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+
+class EbookThemeModel(models.Model):
+    class TemplateKey(models.TextChoices):
+        MINIMALIST = "minimalist", "Minimalist"
+        # Add future layout templates here as they ship:
+        # EDITORIAL = "editorial", "Editorial"
+        # TECHNICAL = "technical", "Technical"
+
+    ebook = models.ForeignKey(
+        Ebook,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ebook_themes",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="ebook_themes",
+    )
+
+    slug = models.SlugField(max_length=64)
+    name = models.CharField(max_length=80)
+    rationale = models.CharField(max_length=240, blank=True, default="")
+    template_key = models.CharField(
+        max_length=32,
+        choices=TemplateKey.choices,
+        default=TemplateKey.MINIMALIST,
+    )
+
+    is_ai_suggested = models.BooleanField(default=False)
+    is_prior = models.BooleanField(default=False)
+
+    # Stores the validated ThemeTokens dict directly
+    tokens = models.JSONField(default=dict)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ebook_themes"
+        ordering = ["-is_prior", "-is_ai_suggested", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ebook"],
+                condition=Q(is_prior=True) & Q(ebook__isnull=False),
+                name="unique_prior_theme_per_ebook",
+            ),
+            models.UniqueConstraint(
+                fields=["ebook", "slug"],
+                condition=Q(ebook__isnull=False),
+                name="unique_theme_slug_per_ebook",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.template_key})"

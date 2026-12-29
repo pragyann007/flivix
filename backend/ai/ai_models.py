@@ -7,4 +7,4 @@ outline_generate_model = llm.with_structured_output(OutlineSchema)
 
 chapter_generate_model = llm.with_structured_output(ChapterDraftSchema)
 
-thme_generate_model = llm.with_structured_output(ThemeGenerationOutput)
+theme_generate_model = llm.with_structured_output(ThemeGenerationOutput)

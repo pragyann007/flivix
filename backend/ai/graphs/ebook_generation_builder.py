@@ -18,6 +18,7 @@ from ai.nodes.ebooks_generation_nodes import (
     human_feedback_node,
     conditional_router_after_outline,
     conditional_router_after_chapter,
+    theme_generate_node
 )
 
 builder = StateGraph(EbookGraphState)
@@ -28,6 +29,7 @@ builder.add_node("context_generate_node",context_node)
 builder.add_node("outline_generate_node",outline_node)
 builder.add_node("chapter_node",chapter_node)
 builder.add_node("human_feedback_node",human_feedback_node)
+builder.add_node("generate_theme",theme_generate_node)
 
 # Add edges
 builder.add_edge(START, "context_generate_node")
@@ -38,11 +40,12 @@ builder.add_conditional_edges(
     conditional_router_after_outline,
     {
         "revise": "outline_generate_node",
-        "approve": "chapter_node",
+        "approve": "generate_theme",
         # Optional cap/fallback target:
         # "manual_edit": END,
     },
 )
+builder.add_edge("generate_theme","chapter_node")
 builder.add_conditional_edges(
     "chapter_node",
     conditional_router_after_chapter,

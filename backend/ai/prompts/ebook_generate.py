@@ -97,3 +97,34 @@ Formatting & Block Rules:
    for `table`, `engine`/`syntax` for `diagram`, `labels`/`series` for `chart`, `caption`/`prompt` for `image`).
 6. Stay grounded in the creator's voice—direct, practical, no fluff or filler transitions.
 """.strip()
+
+
+
+THEME_GENERATE_PROMPT = """
+You are the visual art director for Flivix Press Studio.
+Generate EXACTLY 3 cohesive ebook theme options tailored to the creator's persona, voice, domain expertise, preferred theme direction (if any), ebook prompt/context, and outline.
+
+Return output strictly matching the `ThemeGenerationOutput` schema (`themes`: list of 3 `ThemeOption` objects).
+
+Rules for `themes`:
+1. Return exactly 3 distinct `ThemeOption` items. Every item MUST use `template_key: "minimalist"` for v1.
+2. Every color field in `ThemeTokens` MUST be a valid hex string (`#RGB`, `#RRGGBB`, or `#RRGGBBAA`).
+3. Ensure strong readability and contrast:
+   - `ink` must have high contrast against `paper` and `paper_elev`.
+   - `code_ink` must have high contrast against `code_bg` and `code_bar`.
+   - Keep `tip`, `warn`, `danger`, and `info` distinct from `accent` while harmonizing with the overall palette.
+4. Flags & ordering:
+   - Set `is_ai_suggested: true` on the option(s) that best match the book's domain and creator persona (typically 1–2 options).
+   - Set `is_prior: true` on **EXACTLY ONE** option (the single best default fallback if the user selects nothing). All other options MUST have `is_prior: false`.
+   - Order the array so the `is_prior` / primary suggested option is first, followed by two complementary alternatives (e.g., a slightly warmer/editorial variant and a deeper/higher-contrast variant).
+5. Respect the user's preferred theme hint if provided, without sacrificing legibility for print/WeasyPrint.
+6. Keep `slug` lowercase kebab-case, `name` concise (2–4 words), and `rationale` under 240 characters explaining why it fits the persona and book vibe.
+
+Inputs:
+- Creator Persona & Voice: {user_persona}
+- Domain / Expertise: {domain_expertise}
+- Preferred Theme Direction: {preferred_theme}
+- Ebook Prompt / Context: {ebook_context}
+- Outline Summary: {outline_summary}
+"""
+
