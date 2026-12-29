@@ -13,6 +13,7 @@ export interface WorkflowStation {
   id: WorkflowStationId;
   order: number;
   label: string;
+  shortLabel: string;
   role: string;
   x: number;
   y: number;
@@ -23,41 +24,46 @@ export const WORKFLOW_STATIONS: WorkflowStation[] = [
     id: "briefing",
     order: 1,
     label: "Briefing Desk",
-    role: "Intake & Press Queue",
-    x: 80,
-    y: 152,
+    shortLabel: "Briefing",
+    role: "Book Idea & Queue",
+    x: 92,
+    y: 168,
   },
   {
     id: "research",
     order: 2,
     label: "Research Archive",
-    role: "Persona & Source Mining",
-    x: 240,
-    y: 72,
+    shortLabel: "Voice & Notes",
+    role: "Voice & Notes Sync",
+    x: 266,
+    y: 78,
   },
   {
     id: "blueprint",
     order: 3,
     label: "Editorial Blueprint Room",
-    role: "Chapter Architecture",
-    x: 400,
-    y: 152,
+    shortLabel: "Blueprint",
+    role: "Chapter Outline",
+    x: 440,
+    y: 168,
   },
   {
     id: "proofing",
     order: 4,
     label: "Proofing & Approval Desk",
-    role: "Creator Sign-Off",
-    x: 560,
-    y: 72,
+    shortLabel: "Approval",
+    role: "Your Sign-Off",
+    x: 614,
+    y: 78,
   },
   {
     id: "pressroom",
     order: 5,
     label: "Typesetting & Pressroom",
-    role: "Final Edition Assembly",
-    x: 720,
-    y: 152,
+    shortLabel: "Pressroom",
+    role: "Chapter Drafting",
+    x: 788,
+    y: 168,
   },
 ];
 
@@ -81,6 +87,7 @@ export function mapBackendNodeToStation(nodeName?: string): WorkflowStationId {
       return "blueprint";
     case "human_feedback_node":
       return "proofing";
+    case "generate_theme":
     case "chapter_node":
       return "pressroom";
     default:
@@ -93,6 +100,7 @@ interface WorkflowMapProps {
   completedStations: WorkflowStationId[];
   isWaitingHitl: boolean;
   isCompleted: boolean;
+  compact?: boolean;
 }
 
 function easeInOutCubic(t: number): number {
@@ -104,6 +112,7 @@ export function WorkflowMap({
   completedStations,
   isWaitingHitl,
   isCompleted,
+  compact = false,
 }: WorkflowMapProps) {
   const target = STATION_BY_ID[activeStation] ?? STATION_BY_ID.briefing;
 
@@ -135,7 +144,7 @@ export function WorkflowMap({
       return;
     }
 
-    const durationMs = Math.max(480, Math.min(1450, Math.round(distance * 3.8)));
+    const durationMs = Math.max(480, Math.min(1350, Math.round(distance * 3.2)));
     setFacingLeft(dx < -2);
     setIsMoving(true);
 
@@ -179,45 +188,55 @@ export function WorkflowMap({
     [completedStations]
   );
 
-  // Walking bob offset while moving
   const bobY = isMoving ? -Math.abs(Math.sin(walkPhase)) * 5 : 0;
 
   return (
     <section
-      aria-label="Live Editorial Floorplan"
-      className="border-2 border-[#1B1C19] bg-[#FFFFFF] p-4 shadow-[4px_4px_0px_#1B1C19]"
+      aria-label="Live Pressroom Minimap"
+      className={`border-2 border-[#1B1C19] bg-[#FFFFFF] ${
+        compact ? "p-3 shadow-[3px_3px_0px_#1B1C19]" : "p-4 shadow-[4px_4px_0px_#1B1C19]"
+      }`}
     >
       {/* Header Telemetry Bar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#E4E2DD] pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-2.5 w-2.5 rounded-full bg-[#166534]" />
-          <h2 className="font-display text-lg font-bold text-[#1B1C19]">
-            Live Pressroom Floorplan
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#E4E2DD] pb-2">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex h-2 w-2 rounded-full ${
+              isMoving ? "animate-ping bg-[#93000B]" : "bg-[#166534]"
+            }`}
+          />
+          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#1B1C19]">
+            Pressroom Map
           </h2>
-          <span className="border border-[#1B1C19] bg-[#F5F3EE] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#474743]">
-            {isCompleted
-              ? "Ready to Publish"
-              : isWaitingHitl
-                ? "Waiting for Your Review"
-                : isMoving
-                  ? `Heading to ${target.label}`
-                  : `Working at ${target.label}`}
-          </span>
         </div>
 
-        <div className="font-mono text-[10px] uppercase tracking-wider text-[#474743]">
-          Step {target.order} of {WORKFLOW_STATIONS.length} · {target.role}
-        </div>
+        <span className="border border-[#1B1C19] bg-[#F5F3EE] px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#474743]">
+          {isCompleted
+            ? "Finished"
+            : isWaitingHitl
+              ? "Needs Review"
+              : isMoving
+                ? `-> ${target.shortLabel}`
+                : target.shortLabel}
+        </span>
       </div>
 
       {/* Coordinate-Based SVG Map */}
       <div className="relative w-full overflow-hidden border-2 border-[#1B1C19] bg-[#FBF9F4] bg-press-grid">
         <svg
-          viewBox="0 0 800 225"
+          viewBox="0 0 880 245"
           className="h-auto w-full select-none"
           role="img"
           aria-label={`Press Manager currently at ${target.label}`}
         >
+          <defs>
+            {WORKFLOW_STATIONS.map((station) => (
+              <clipPath key={`clip-${station.id}`} id={`station-clip-${station.id}`}>
+                <rect x={-72} y={-32} width={144} height={64} rx={2} />
+              </clipPath>
+            ))}
+          </defs>
+
           {/* Main forward tracks */}
           {WORKFLOW_STATIONS.slice(0, -1).map((station, idx) => {
             const next = WORKFLOW_STATIONS[idx + 1];
@@ -241,7 +260,7 @@ export function WorkflowMap({
 
           {/* Revision Loop Arc (Proofing Desk -> Editorial Blueprint Room) */}
           <path
-            d="M 560 92 Q 480 198 400 170"
+            d="M 614 112 Q 527 216 440 198"
             fill="none"
             stroke="#00497F"
             strokeWidth={2}
@@ -249,8 +268,8 @@ export function WorkflowMap({
             opacity={0.75}
           />
           <text
-            x="480"
-            y="196"
+            x="527"
+            y="224"
             textAnchor="middle"
             className="fill-[#00497F] font-mono text-[9px] font-semibold uppercase tracking-wider"
           >
@@ -278,82 +297,120 @@ export function WorkflowMap({
                 ? "#166534"
                 : "#1B1C19";
 
+            // Split long names cleanly across 2 lines when needed so text never touches borders
+            const words = station.label.split(" ");
+            const hasTwoLines = station.label.length > 16 && words.length >= 3;
+            const line1 = hasTwoLines ? words.slice(0, 2).join(" ") : station.label;
+            const line2 = hasTwoLines ? words.slice(2).join(" ") : "";
+
             return (
               <g key={station.id} transform={`translate(${station.x}, ${station.y})`}>
                 {/* Hard shadow */}
                 <rect
-                  x={-60}
-                  y={-28}
-                  width={120}
-                  height={56}
+                  x={-72}
+                  y={-32}
+                  width={144}
+                  height={64}
                   fill="#1B1C19"
                   transform="translate(3, 3)"
-                  opacity={isActive ? 1 : 0.25}
+                  opacity={isActive ? 1 : 0.22}
                 />
                 {/* Station Card */}
                 <rect
-                  x={-60}
-                  y={-28}
-                  width={120}
-                  height={56}
+                  x={-72}
+                  y={-32}
+                  width={144}
+                  height={64}
                   fill={boxFill}
                   stroke={borderStroke}
                   strokeWidth={isActive ? 2.5 : 2}
                 />
-                {/* Top badge */}
-                <rect
-                  x={-60}
-                  y={-28}
-                  width={22}
-                  height={16}
-                  fill={borderStroke}
-                />
-                <text
-                  x={-49}
-                  y={-17}
-                  textAnchor="middle"
-                  className="fill-white font-mono text-[9px] font-bold"
-                >
-                  0{station.order}
-                </text>
+                <g clipPath={`url(#station-clip-${station.id})`}>
+                  {/* Top badge */}
+                  <rect x={-72} y={-32} width={24} height={17} fill={borderStroke} />
+                  <text
+                    x={-60}
+                    y={-20}
+                    textAnchor="middle"
+                    className="fill-white font-mono text-[9px] font-bold"
+                  >
+                    0{station.order}
+                  </text>
 
-                {/* Status pill */}
-                <text
-                  x={52}
-                  y={-17}
-                  textAnchor="end"
-                  className="font-mono text-[8px] font-semibold uppercase"
-                  fill={borderStroke}
-                >
-                  {isActive ? (isWaitingHitl ? "REVIEW" : "ACTIVE") : isDone ? "DONE" : "IDLE"}
-                </text>
+                  {/* Status pill */}
+                  <text
+                    x={63}
+                    y={-20}
+                    textAnchor="end"
+                    className="font-mono text-[8.5px] font-semibold uppercase"
+                    fill={borderStroke}
+                  >
+                    {isActive
+                      ? isWaitingHitl
+                        ? "REVIEW"
+                        : "ACTIVE"
+                      : isDone
+                        ? "DONE"
+                        : "IDLE"}
+                  </text>
 
-                {/* Station real-life label */}
-                <text
-                  x={0}
-                  y={2}
-                  textAnchor="middle"
-                  className="fill-[#1B1C19] font-sans text-[10px] font-bold"
-                >
-                  {station.label}
-                </text>
-                <text
-                  x={0}
-                  y={16}
-                  textAnchor="middle"
-                  className="fill-[#474743] font-mono text-[8px]"
-                >
-                  {station.role}
-                </text>
+                  {/* Station label with safe padding */}
+                  {hasTwoLines ? (
+                    <>
+                      <text
+                        x={0}
+                        y={-1}
+                        textAnchor="middle"
+                        className="fill-[#1B1C19] font-sans text-[9.5px] font-bold"
+                      >
+                        {line1}
+                      </text>
+                      <text
+                        x={0}
+                        y={11}
+                        textAnchor="middle"
+                        className="fill-[#1B1C19] font-sans text-[9.5px] font-bold"
+                      >
+                        {line2}
+                      </text>
+                      <text
+                        x={0}
+                        y={24}
+                        textAnchor="middle"
+                        className="fill-[#474743] font-mono text-[8px]"
+                      >
+                        {station.role}
+                      </text>
+                    </>
+                  ) : (
+                    <>
+                      <text
+                        x={0}
+                        y={4}
+                        textAnchor="middle"
+                        className="fill-[#1B1C19] font-sans text-[10px] font-bold"
+                      >
+                        {station.label}
+                      </text>
+                      <text
+                        x={0}
+                        y={20}
+                        textAnchor="middle"
+                        className="fill-[#474743] font-mono text-[8px]"
+                      >
+                        {station.role}
+                      </text>
+                    </>
+                  )}
+                </g>
               </g>
             );
           })}
 
           {/* Animated Press Manager Character */}
           <g
-            transform={`translate(${charPos.x}, ${charPos.y - 38 + bobY}) scale(${facingLeft ? -1 : 1}, 1)`}
+            transform={`translate(${charPos.x}, ${charPos.y - 42 + bobY}) scale(${facingLeft ? -1 : 1}, 1)`}
           >
-            {/* Ground shadow */}
             <ellipse
               cx={0}
               cy={16 - bobY}
@@ -362,7 +419,6 @@ export function WorkflowMap({
               fill="#1B1C19"
               opacity={0.22}
             />
-            {/* Character Body (Press Apron) */}
             <rect
               x={-10}
               y={-4}
@@ -373,7 +429,6 @@ export function WorkflowMap({
               stroke="#1B1C19"
               strokeWidth={2}
             />
-            {/* Character Head */}
             <circle
               cx={0}
               cy={-13}
@@ -382,14 +437,8 @@ export function WorkflowMap({
               stroke="#1B1C19"
               strokeWidth={2}
             />
-            {/* Press Visor / Cap */}
-            <path
-              d="M -9 -16 L 11 -16 L 7 -23 L -7 -23 Z"
-              fill="#1B1C19"
-            />
-            {/* Eyes */}
+            <path d="M -9 -16 L 11 -16 L 7 -23 L -7 -23 Z" fill="#1B1C19" />
             <circle cx={3} cy={-12} r={1.6} fill="#1B1C19" />
-            {/* Tiny Clipboard in hand */}
             <rect
               x={8}
               y={0}
@@ -401,6 +450,16 @@ export function WorkflowMap({
             />
           </g>
         </svg>
+      </div>
+
+      {/* Compact step readout */}
+      <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#474743]">
+        <span>
+          Step {target.order}/{WORKFLOW_STATIONS.length}
+        </span>
+        <span className="truncate pl-2 font-semibold text-[#1B1C19]">
+          {target.role}
+        </span>
       </div>
     </section>
   );

@@ -1,0 +1,336 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  Eye,
+  Loader2,
+  Palette,
+  Sparkles,
+} from "lucide-react";
+import {
+  downloadEbookPdf,
+  EbookThemeItem,
+  fetchEbookPreviewHtml,
+  fetchEbookThemes,
+} from "@/lib/ebookApi";
+
+const TEMPLATE_LAYOUTS = [
+  { key: "minimalist", label: "Minimalist" },
+  { key: "editorial", label: "Editorial" },
+  { key: "technical", label: "Technical" },
+  { key: "atelier", label: "Atelier" },
+  { key: "noir", label: "Noir" },
+  { key: "academic", label: "Academic" },
+  { key: "nordic", label: "Nordic" },
+];
+
+interface EbookReaderThemeStudioProps {
+  ebookId: number;
+  ebookTitle: string;
+  onBackToStudio: () => void;
+}
+
+export function EbookReaderThemeStudio({
+  ebookId,
+  ebookTitle,
+  onBackToStudio,
+}: EbookReaderThemeStudioProps) {
+  const [themes, setThemes] = useState<EbookThemeItem[]>([]);
+  const [includeCrossBook, setIncludeCrossBook] = useState(false);
+  const [loadingThemes, setLoadingThemes] = useState(true);
+  const [selectedThemeId, setSelectedThemeId] = useState<number | null>(null);
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState<string>("minimalist");
+
+  const [previewHtml, setPreviewHtml] = useState<string>("");
+  const [loadingPreview, setLoadingPreview] = useState(true);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const loadThemes = useCallback(
+    async (crossBook: boolean) => {
+      setLoadingThemes(true);
+      const res = await fetchEbookThemes(ebookId, crossBook);
+      setLoadingThemes(false);
+
+      if (res.ok) {
+        setThemes(res.themes);
+        if (res.themes.length > 0) {
+          setSelectedThemeId((prev) => {
+            if (prev && res.themes.some((t) => t.id === prev)) return prev;
+            const prior = res.themes.find((t) => t.is_prior) ?? res.themes[0];
+            setSelectedTemplateKey(prior.template_key || "minimalist");
+            return prior.id;
+          });
+        }
+      }
+    },
+    [ebookId]
+  );
+
+  useEffect(() => {
+    void loadThemes(includeCrossBook);
+  }, [includeCrossBook, loadThemes]);
+
+  const loadPreview = useCallback(
+    async (themeId: number | null, templateKey: string) => {
+      setLoadingPreview(true);
+      setPreviewError(null);
+      const res = await fetchEbookPreviewHtml(ebookId, themeId, templateKey);
+      setLoadingPreview(false);
+      if (res.ok && res.html) {
+        setPreviewHtml(res.html);
+      } else {
+        setPreviewError(res.error || "Could not load book preview.");
+      }
+    },
+    [ebookId]
+  );
+
+  useEffect(() => {
+    void loadPreview(selectedThemeId, selectedTemplateKey);
+  }, [selectedThemeId, selectedTemplateKey, loadPreview]);
+
+  const activeTheme = themes.find((t) => t.id === selectedThemeId) || null;
+
+  const handleDownload = async () => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    const safeTitle = (ebookTitle || `flivix_book_${ebookId}`)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    await downloadEbookPdf(
+      ebookId,
+      selectedThemeId,
+      selectedTemplateKey,
+      `${safeTitle || `ebook_${ebookId}`}.pdf`
+    );
+    setDownloadingPdf(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Top Reader Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#1B1C19] bg-[#FFFFFF] p-4 shadow-[4px_4px_0px_#1B1C19]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBackToStudio}
+            className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#F5F3EE] px-3 py-2 font-mono text-xs font-semibold uppercase text-[#1B1C19] transition-colors hover:bg-[#EAE8E3]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Studio</span>
+          </button>
+          <div>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#166534]">
+              EDITION #{ebookId} · READY TO DESIGN &amp; EXPORT
+            </div>
+            <h2 className="font-display text-xl font-bold text-[#1B1C19]">
+              {ebookTitle || `Book #${ebookId}`}
+            </h2>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleDownload()}
+          disabled={downloadingPdf}
+          className="press-btn inline-flex cursor-pointer items-center gap-2 border-2 border-[#1B1C19] bg-[#93000B] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-all hover:bg-[#B91C1C] disabled:opacity-60"
+        >
+          {downloadingPdf ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>{downloadingPdf ? "Rendering PDF..." : "Download PDF"}</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Left: Theme Picker + Layout Switcher */}
+        <aside className="space-y-4 border-2 border-[#1B1C19] bg-[#FFFFFF] p-4 shadow-[4px_4px_0px_#1B1C19] xl:col-span-4">
+          <div className="flex items-center justify-between border-b-2 border-[#E4E2DD] pb-3">
+            <div className="flex items-center gap-2">
+              <Palette className="h-4 w-4 text-[#93000B]" aria-hidden="true" />
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#1B1C19]">
+                Pick a Book Theme
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIncludeCrossBook((v) => !v)}
+              className={`cursor-pointer border border-[#1B1C19] px-2 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
+                includeCrossBook
+                  ? "bg-[#1B1C19] text-white"
+                  : "bg-[#F5F3EE] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
+              {includeCrossBook ? "All Saved Themes" : "This Book's Themes"}
+            </button>
+          </div>
+
+          {loadingThemes ? (
+            <div className="flex items-center gap-2 py-6 font-mono text-xs text-[#474743]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Loading themes...</span>
+            </div>
+          ) : themes.length === 0 ? (
+            <div className="border border-[#E4E2DD] bg-[#FBF9F4] p-3 font-sans text-xs text-[#474743]">
+              No custom color themes found for this book yet—using the clean default style. You can still switch layouts below!
+            </div>
+          ) : (
+            <div className="max-h-[400px] space-y-2.5 overflow-y-auto pr-1">
+              {themes.map((theme) => {
+                const isSelected = theme.id === selectedThemeId;
+                const tokens = theme.tokens || {};
+                const swatches = [
+                  tokens.paper || "#FFFFFF",
+                  tokens.ink || "#1B1C19",
+                  tokens.accent || "#93000B",
+                  tokens.wash || "#F5F3EE",
+                ];
+
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedThemeId(theme.id);
+                      if (theme.template_key) {
+                        setSelectedTemplateKey(theme.template_key);
+                      }
+                    }}
+                    className={`w-full cursor-pointer border-2 p-3 text-left transition-all duration-150 ${
+                      isSelected
+                        ? "border-[#93000B] bg-[#FEF3C7]/40 shadow-[3px_3px_0px_#1B1C19]"
+                        : "border-[#1B1C19] bg-[#FBF9F4] hover:bg-[#F5F3EE]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-sans text-xs font-bold text-[#1B1C19]">
+                            {theme.name}
+                          </span>
+                          {theme.is_prior && (
+                            <span className="inline-flex items-center gap-0.5 border border-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-[#14532D]">
+                              <Sparkles className="h-2.5 w-2.5" />
+                              Top Pick
+                            </span>
+                          )}
+                          {!theme.is_prior && theme.is_ai_suggested && (
+                            <span className="border border-[#00497F] bg-[#EFF6FF] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-[#00497F]">
+                              Suggested
+                            </span>
+                          )}
+                        </div>
+                        {theme.rationale && (
+                          <p className="mt-1.5 font-sans text-[11px] leading-snug text-[#474743]">
+                            {theme.rationale}
+                          </p>
+                        )}
+                      </div>
+
+                      {isSelected && (
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center border border-[#1B1C19] bg-[#166534] text-white">
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        {swatches.map((hex, i) => (
+                          <span
+                            key={`${theme.id}-swatch-${i}`}
+                            className="h-4 w-4 border border-[#1B1C19]"
+                            style={{ backgroundColor: hex }}
+                            title={hex}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-mono text-[9px] uppercase text-[#474743]">
+                        {theme.template_key || "minimalist"}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Active Theme Rationale Highlight */}
+          {activeTheme?.rationale && (
+            <div className="border-2 border-[#1B1C19] bg-[#F5F3EE] p-3">
+              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#93000B]">
+                Why This Theme Fits
+              </div>
+              <p className="mt-1 font-sans text-xs leading-relaxed text-[#1B1C19]">
+                {activeTheme.rationale}
+              </p>
+            </div>
+          )}
+
+          {/* Layout Template Switcher */}
+          <div className="border-t-2 border-[#E4E2DD] pt-3">
+            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#474743]">
+              Page Layout Style
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {TEMPLATE_LAYOUTS.map((tpl) => {
+                const active = selectedTemplateKey === tpl.key;
+                return (
+                  <button
+                    key={tpl.key}
+                    type="button"
+                    onClick={() => setSelectedTemplateKey(tpl.key)}
+                    className={`cursor-pointer border border-[#1B1C19] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
+                      active
+                        ? "bg-[#93000B] text-white"
+                        : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#F5F3EE]"
+                    }`}
+                  >
+                    {tpl.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right: Live Book Reader Preview */}
+        <section className="flex flex-col border-2 border-[#1B1C19] bg-[#FFFFFF] shadow-[4px_4px_0px_#1B1C19] xl:col-span-8">
+          <div className="flex items-center justify-between border-b-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2.5">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#1B1C19]">
+              <Eye className="h-4 w-4 text-[#00497F]" aria-hidden="true" />
+              <span>Live Book Preview (Matches PDF Export)</span>
+            </div>
+            {loadingPreview && (
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#474743]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Updating...
+              </span>
+            )}
+          </div>
+
+          <div className="relative min-h-[680px] flex-1 bg-[#EAE8E3] p-3">
+            {previewError ? (
+              <div className="border-2 border-[#BA1A1A] bg-[#FFDAD6] p-4 font-sans text-xs text-[#93000A]">
+                {previewError}
+              </div>
+            ) : (
+              <iframe
+                title={`Preview of ${ebookTitle}`}
+                srcDoc={previewHtml}
+                className="h-[680px] w-full border-2 border-[#1B1C19] bg-white shadow-[3px_3px_0px_#1B1C19]"
+              />
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
