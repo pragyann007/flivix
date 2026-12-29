@@ -161,3 +161,74 @@ ChapterBlockSchema = Annotated[
 class ChapterDraftSchema(BaseModel):
     summary: str = Field(min_length=20)
     blocks: list[ChapterBlockSchema]
+    
+from typing import Literal
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+HEX_PATTERN = r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+HexColor = Field(pattern=HEX_PATTERN)
+
+
+class ThemeTokens(BaseModel):
+    paper: str = Field(pattern=HEX_PATTERN, description="Page background")
+    paper_elev: str = Field(pattern=HEX_PATTERN, description="Elevated card/surface background")
+    ink: str = Field(pattern=HEX_PATTERN, description="Primary body text")
+    muted: str = Field(pattern=HEX_PATTERN, description="Secondary/caption text")
+    rule: str = Field(pattern=HEX_PATTERN, description="Primary divider/border")
+    rule_soft: str = Field(pattern=HEX_PATTERN, description="Subtle divider/border")
+    wash: str = Field(pattern=HEX_PATTERN, description="Tinted block background")
+    accent: str = Field(pattern=HEX_PATTERN, description="Brand/primary accent")
+    accent_soft: str = Field(pattern=HEX_PATTERN, description="Soft accent tint")
+    tip: str = Field(pattern=HEX_PATTERN)
+    tip_wash: str = Field(pattern=HEX_PATTERN)
+    warn: str = Field(pattern=HEX_PATTERN)
+    warn_wash: str = Field(pattern=HEX_PATTERN)
+    danger: str = Field(pattern=HEX_PATTERN)
+    danger_wash: str = Field(pattern=HEX_PATTERN)
+    info: str = Field(pattern=HEX_PATTERN)
+    info_wash: str = Field(pattern=HEX_PATTERN)
+    code_bg: str = Field(pattern=HEX_PATTERN)
+    code_bar: str = Field(pattern=HEX_PATTERN)
+    code_ink: str = Field(pattern=HEX_PATTERN)
+
+
+class ThemeOption(BaseModel):
+    slug: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=2, max_length=80)
+    rationale: str = Field(max_length=240, description="Why this fits persona, domain, and book vibe")
+    template_key: Literal["minimalist"] = Field(
+        default="minimalist",
+        description="Layout template family; expand Literal as new layouts ship",
+    )
+    is_ai_suggested: bool = Field(
+        default=False,
+        description="True for recommended options aligned with persona/vibe",
+    )
+    is_prior: bool = Field(
+        default=False,
+        description="Default fallback choice; exactly one option per generation must be True",
+    )
+    tokens: ThemeTokens
+
+    @field_validator("slug")
+    @classmethod
+    def normalize_slug(cls, v: str) -> str:
+        return v.strip().lower().replace(" ", "-")
+
+
+class ThemeGenerationOutput(BaseModel):
+    themes: list[ThemeOption] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def enforce_single_prior(self) -> "ThemeGenerationOutput":
+        prior_indices = [i for i, t in enumerate(self.themes) if t.is_prior]
+        if len(prior_indices) == 1:
+            return self
+
+        # Deterministic repair so a bad LLM output doesn't crash the graph
+        chosen = prior_indices[0] if prior_indices else next(
+            (i for i, t in enumerate(self.themes) if t.is_ai_suggested), 0
+        )
+        for i, t in enumerate(self.themes):
+            t.is_prior = i == chosen
+        return self

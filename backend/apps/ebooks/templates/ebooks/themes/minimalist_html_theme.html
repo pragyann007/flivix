@@ -1,165 +1,166 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ book.theme }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ book.title }}</title>
-<meta name="description" content="{{ book.subtitle }}">
 <style>
-/* ---------- Page setup (literal colours: safest inside @page) ---------- */
-@page {
-  size: A4;
-  margin: 22mm 18mm;
-  @top-left { content: string(booktitle); font: 8pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #6b7580; }
-  @top-right { content: string(chapter); font: 8pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #6b7580; }
-  @bottom-right { content: counter(page); font: 9pt "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #17202a; }
-}
-@page :first {
-  @top-left { content: none; }
-  @top-right { content: none; }
-  @bottom-right { content: none; }
-}
-
-/* ---------- Tokens ---------- */
+/* Theme files override :root only. @page needs literal values. */
 :root {
-  color-scheme: light;
-  --paper: #ffffff; --ink: #17202a; --muted: #5f6b76; --rule: #d9dee3;
-  --wash: #f5f7f8; --accent: #1f6670;
-  --serif: "Source Serif 4", "Charter", "DejaVu Serif", Georgia, serif;
-  --sans: "Inter", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif;
-  --mono: "JetBrains Mono", "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace;
+  --paper:#ffffff; --ink:#15202b; --muted:#5d6874; --rule:#d8dee4; --wash:#f4f6f8;
+  --accent:#1f6670; --accent-wash:#edf5f6;
+  --info:#345f91; --info-wash:#f0f4fa; --tip:#347153; --tip-wash:#eef6f1;
+  --warn:#946515; --warn-wash:#fbf5e9; --danger:#9e3838; --danger-wash:#fbf0f0;
+  --bar:#1d2630; --bar-ink:#e8edf2;
+  --serif:"Source Serif 4","Charter","DejaVu Serif",Georgia,serif;
+  --sans:"Inter","Helvetica Neue","DejaVu Sans",Arial,sans-serif;
+  --mono:"JetBrains Mono","DejaVu Sans Mono",Menlo,monospace;
 }
-
-/* ---------- Base ---------- */
-* { box-sizing: border-box; }
-html { background: var(--paper); }
-body { margin: 0; color: var(--ink); font: 10.5pt/1.62 var(--serif); }
-a { color: inherit; text-decoration: none; }
-p { margin: 0 0 9pt; orphans: 3; widows: 3; }
-h1, h2, h3 { font-family: var(--sans); line-height: 1.18; break-after: avoid; }
-h2 { font-size: 14pt; margin: 20pt 0 8pt; }
-h3 { font-size: 11pt; margin: 0 0 4pt; }
-code { font-family: var(--mono); font-size: .87em; background: var(--wash); padding: 0 2pt; overflow-wrap: anywhere; }
-img { max-width: 100%; }
-figure { margin: 14pt 0; }
-pre { margin: 0; font: 8.5pt/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
-pre code { font-size: inherit; background: none; padding: 0; }
-pre, table, .callout, .quote, .stat-card, .diagram-box, .code-block, .checklist li, tr { break-inside: avoid; }
-
-/* ---------- Cover ---------- */
-.cover { position: relative; height: 245mm; break-after: page; }
-.cover-rule { width: 28mm; border-top: 3pt solid var(--accent); margin-bottom: 14pt; }
-.cover h1 { string-set: booktitle content(); font-size: 36pt; letter-spacing: -.02em; margin: 58mm 0 14pt; max-width: 150mm; overflow-wrap: anywhere; }
-.cover-subtitle { font-size: 15pt; line-height: 1.45; color: var(--muted); max-width: 125mm; }
-.cover-meta { position: absolute; bottom: 0; left: 0; right: 0; border-top: .75pt solid var(--rule); padding-top: 8pt; font: 8pt/1.6 var(--sans); color: var(--muted); }
-
-/* ---------- Contents ---------- */
-.toc h2 { font-size: 22pt; margin: 0 0 22pt; }
-.toc ol { list-style: none; margin: 0; padding: 0; }
-.toc li { break-inside: avoid; border-bottom: .5pt solid var(--rule); }
-.toc a { display: block; padding: 9pt 0; font: 11pt/1.4 var(--sans); }
-.toc-num { display: inline-block; width: 11mm; color: var(--accent); font-weight: 700; }
-
-/* ---------- Chapters ---------- */
-.chapter { break-before: page; }
-.chapter-head { margin: 8mm 0 24pt; padding-bottom: 16pt; border-bottom: .75pt solid var(--ink); break-inside: avoid; break-after: avoid; }
-.kicker { margin: 0 0 6pt; font: 600 10pt var(--sans); color: var(--accent); }
-.chapter h1 { string-set: chapter content(); margin: 0; font-size: 25pt; letter-spacing: -.015em; }
-.summary { margin: 10pt 0 0; font-size: 12.5pt; font-style: italic; color: var(--muted); }
-.prose-lead { font-size: 12.5pt; line-height: 1.6; }
-
-/* ---------- Icons ---------- */
-.icon { position: absolute; width: 18px; height: 18px; }
-
-/* ---------- Quote ---------- */
-.quote { margin: 18pt 0; padding: 2pt 0 2pt 16pt; border-left: 2.5pt solid var(--accent); }
-.quote blockquote { margin: 0; font-size: 13pt; font-style: italic; line-height: 1.55; }
-.quote figcaption { margin-top: 6pt; font: 8.5pt var(--sans); color: var(--muted); }
-
-/* ---------- Callouts ---------- */
-.callout { position: relative; margin: 14pt 0; padding: 10pt 12pt 10pt 36pt; background: var(--wash); border-left: 3pt solid #3b6ea5; }
-.callout .icon { left: 11pt; top: 11pt; }
-.callout p { margin: 0; font-size: 9.8pt; }
-.callout-tip { border-left-color: #3f7d5a; }
-.callout-warning { border-left-color: #a8741a; }
-.callout-danger { border-left-color: #a63d3d; }
-
-/* ---------- Stat ---------- */
-.stat-card { position: relative; margin: 18pt 0; padding: 12pt 0 12pt 30pt; border-top: .75pt solid var(--rule); border-bottom: .75pt solid var(--rule); }
-.stat-card .icon { left: 0; top: 18pt; }
-.stat-value { font: 700 30pt/1.1 var(--sans); color: var(--accent); overflow-wrap: anywhere; }
-.stat-label { font: 600 10.5pt var(--sans); margin: 3pt 0 5pt; }
-.stat-card p { margin: 0; }
-.note { font: 8.5pt/1.5 var(--sans); color: var(--muted); }
-.stat-card .note { margin-top: 5pt; }
-
-/* ---------- Comparison ---------- */
-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 14pt 0; font: 9pt/1.5 var(--sans); }
-caption, figcaption { text-align: left; }
-caption { padding-bottom: 6pt; font-weight: 600; break-after: avoid; }
-thead { display: table-header-group; }
-th, td { padding: 7pt 9pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-bottom: .5pt solid var(--rule); }
-th { border-bottom: 1.25pt solid var(--ink); }
-td + td, th + th { border-left: .5pt solid var(--rule); }
-
-/* ---------- Checklist ---------- */
-.checklist { margin: 14pt 0; }
-.checklist ul { list-style: none; margin: 0; padding: 0; }
-.checklist li { position: relative; padding: 4pt 0 4pt 22pt; }
-.checklist .icon { left: 0; top: 4pt; width: 16px; height: 16px; }
-
-/* ---------- Code ---------- */
-.code-block { border: .75pt solid var(--rule); border-radius: 5pt; }
-.code-bar { padding: 5pt 9pt; background: var(--wash); border-bottom: .75pt solid var(--rule); border-radius: 5pt 5pt 0 0; font: 8pt/1.6 var(--mono); break-after: avoid; overflow: hidden; }
-.dots { display: inline-block; margin-right: 8pt; vertical-align: middle; }
-.badge { float: right; margin-left: 8pt; padding: 0 5pt; border: .5pt solid var(--accent); border-radius: 3pt; color: var(--accent); }
-.code-block pre { padding: 10pt; }
-.code-block figcaption { padding: 5pt 10pt; border-top: .5pt solid var(--rule); }
-
-/* ---------- Diagram ---------- */
-.diagram-box { padding: 10pt; border: .75pt dashed var(--rule); border-radius: 4pt; }
-.diagram-box img { display: block; margin: 0 auto; max-height: 200mm; }
-.diagram-box figcaption { margin-top: 8pt; }
-
-/* ---------- Print only: page-numbered contents ---------- */
-@media print {
-  .toc a::after { content: " " leader(".") " " target-counter(attr(href), page); color: #5f6b76; }
+@page {
+  size:A4; margin:22mm 18mm; background:#ffffff;
+  @top-left { content:"Flivix"; width:40%; font:bold 8pt "Inter","DejaVu Sans",sans-serif; color:#1f6670; }
+  @top-right { content:string(chapter); width:40%; text-align:right; white-space:nowrap; font:8pt "Inter","DejaVu Sans",sans-serif; color:#5d6874; }
+  @bottom-right { content:counter(page); font:9pt "Inter","DejaVu Sans",sans-serif; color:#15202b; }
 }
+@page :first { @top-left{content:none} @top-right{content:none} @bottom-right{content:none} }
 
-/* ---------- Browser preview only ---------- */
+*, *::before, *::after { box-sizing:border-box; }
+html { background:var(--paper); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body { margin:0; color:var(--ink); font:10.5pt/1.65 var(--serif); }
+p { margin:0 0 9pt; orphans:3; widows:3; }
+a { color:inherit; text-decoration:none; }
+h1,h2,h3 { font-family:var(--sans); line-height:1.15; break-after:avoid; hyphens:manual; overflow-wrap:break-word; }
+h2 { font-size:15pt; margin:26pt 0 10pt; padding-top:10pt; border-top:.75pt solid var(--rule); }
+h3 { font-size:10.5pt; margin:0 0 4pt; }
+code { font-family:var(--mono); font-size:.86em; background:var(--wash); padding:0 2pt; overflow-wrap:anywhere; }
+pre { margin:0; font:8.5pt/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; }
+pre code { font-size:inherit; background:none; padding:0; }
+img { max-width:100%; }
+figure { margin:18pt 0; }
+figcaption, .note { font:8.5pt/1.5 var(--sans); color:var(--muted); }
+.quote,.callout,.stat,.diagram,.code,.checklist li,tr { break-inside:avoid; }
+
+/* Cover */
+.cover { position:relative; height:250mm; break-after:page; }
+.imprint { font:bold 11pt var(--sans); color:var(--accent); border-bottom:.75pt solid var(--ink); padding-bottom:10pt; }
+.bar { width:34mm; height:5pt; background:var(--accent); margin:48mm 0 18pt; }
+.cover h1 { font-size:40pt; line-height:1.08; letter-spacing:-.025em; margin:0 0 18pt; max-width:160mm; }
+.cover h1.long { font-size:29pt; }
+.deck { font-size:15pt; line-height:1.5; font-style:italic; color:var(--muted); max-width:128mm; }
+.meta { position:absolute; left:0; right:0; bottom:0; width:100%; border-top:2pt solid var(--ink); border-collapse:collapse; font:8.5pt var(--sans); color:var(--muted); }
+.meta td { padding:9pt 0 0; }
+.meta td+td { text-align:right; }
+
+/* Contents */
+.toc h2 { font-size:26pt; border:0; margin:6mm 0 20pt; padding:0; }
+.toc ol { list-style:none; margin:0; padding:0; }
+.toc li { border-bottom:.5pt solid var(--rule); break-inside:avoid; }
+.toc a { display:block; padding:11pt 0; font:11pt/1.4 var(--sans); }
+.toc a::after { content:" " leader(".") " " target-counter(attr(href), page); color:var(--muted); }
+.num { display:inline-block; width:13mm; font-weight:bold; color:var(--accent); }
+
+/* Chapter opener */
+.chapter { break-before:page; }
+.opener { margin-bottom:28pt; padding:14mm 0 20pt; border-bottom:2pt solid var(--ink); break-inside:avoid; break-after:avoid; }
+.kicker { string-set:chapter content(); margin:0 0 10pt; font:bold 10pt var(--sans); color:var(--accent); }
+.opener h1 { font-size:28pt; letter-spacing:-.02em; margin:0; }
+.summary { margin:16pt 0 0; padding-left:11pt; border-left:2pt solid var(--accent); font-size:12pt; color:var(--muted); max-width:145mm; }
+.prose-lead { font-size:13pt; line-height:1.6; }
+
+/* Quote and callouts */
+.quote { padding:14pt 18pt; background:var(--accent-wash); border-left:4pt solid var(--accent); }
+.quote blockquote { margin:0; font-size:14pt; line-height:1.5; font-style:italic; }
+.quote figcaption { margin-top:9pt; }
+.callout { --tone:var(--info); position:relative; margin:16pt 0; padding:11pt 14pt 11pt 42pt; background:var(--info-wash); border-left:3pt solid var(--tone); }
+.callout p { margin:0; font-size:10pt; }
+.callout::before { content:"i"; position:absolute; left:13pt; top:12pt; width:17pt; height:17pt; border-radius:50%; background:var(--tone); color:var(--paper); text-align:center; font:bold 10pt/17pt var(--sans); }
+.callout-tip { --tone:var(--tip); background:var(--tip-wash); }
+.callout-tip::before { content:"+"; }
+.callout-warning { --tone:var(--warn); background:var(--warn-wash); }
+.callout-warning::before { content:"!"; border-radius:2pt; }
+.callout-danger { --tone:var(--danger); background:var(--danger-wash); }
+.callout-danger::before { content:"×"; border-radius:2pt; }
+
+/* Stat */
+.stat { margin:20pt 0; padding:14pt 18pt; border:.75pt solid var(--rule); border-top:4pt solid var(--accent); }
+.stat-value { font:bold 40pt/1.1 var(--sans); letter-spacing:-.02em; color:var(--accent); }
+.stat-label { font:bold 11pt var(--sans); margin:4pt 0 8pt; }
+.stat p { margin:0; }
+.stat .note { margin-top:8pt; padding-top:6pt; border-top:.5pt solid var(--rule); }
+
+/* Comparison */
+table.matrix { width:100%; table-layout:fixed; border-collapse:collapse; margin:18pt 0; font:9.5pt/1.5 var(--sans); }
+.matrix caption { text-align:left; font-weight:bold; padding-bottom:7pt; break-after:avoid; }
+.matrix thead { display:table-header-group; }
+.matrix th,.matrix td { padding:9pt 11pt; text-align:left; vertical-align:top; border-bottom:.5pt solid var(--rule); overflow-wrap:break-word; }
+.matrix th { background:var(--ink); color:var(--paper); }
+.matrix tbody tr:nth-child(even) { background:var(--wash); }
+.matrix td+td,.matrix th+th { border-left:.75pt solid var(--rule); }
+
+/* Checklist */
+.checklist { margin:18pt 0; padding:12pt 16pt; border:.75pt solid var(--rule); border-radius:5pt; }
+.checklist ul { list-style:none; margin:0; padding:0; }
+.checklist li { position:relative; padding:5pt 0 5pt 22pt; }
+.checklist li::before { content:""; position:absolute; left:0; top:8pt; width:11pt; height:11pt; border:1.25pt solid var(--accent); border-radius:3pt; }
+.checklist li::after { content:""; position:absolute; left:4pt; top:9.5pt; width:3.5pt; height:6.5pt; border:solid var(--accent); border-width:0 1.5pt 1.5pt 0; transform:rotate(45deg); }
+
+/* Code */
+.code { border:.75pt solid var(--bar); border-radius:5pt; }
+.code-bar { background:var(--bar); color:var(--bar-ink); padding:6pt 10pt; border-radius:4pt 4pt 0 0; font:8pt/1.6 var(--mono); overflow:hidden; }
+.dot { display:inline-block; width:6pt; height:6pt; margin-right:3pt; border-radius:50%; background:var(--danger); }
+.dot+.dot { background:var(--warn); }
+.dot+.dot+.dot { background:var(--tip); margin-right:9pt; }
+.pill { float:right; margin-left:8pt; padding:0 7pt; border:.5pt solid var(--bar-ink); border-radius:8pt; }
+.code pre { padding:11pt 12pt; background:var(--wash); }
+.code figcaption { padding:6pt 12pt; }
+
+/* Diagram */
+.diagram { padding:16pt; border:.75pt solid var(--rule); border-radius:5pt; }
+.diagram figcaption { margin-top:12pt; text-align:center; }
+.flow { list-style:none; margin:0 auto; padding:0; max-width:120mm; text-align:center; font:9.5pt/1.4 var(--sans); }
+.node { padding:8pt 12pt; border:1pt solid var(--accent); border-radius:5pt; background:var(--accent-wash); }
+.node small { display:block; color:var(--muted); }
+.flow li+li::before { content:""; display:block; width:1.5pt; height:14pt; margin:0 auto; background:var(--accent); }
+.flow li+li .node::before { content:""; display:block; width:0; height:0; margin:-8pt auto 4pt; border:4pt solid transparent; border-top:5pt solid var(--accent); border-bottom:0; }
+.row { display:table; width:100%; table-layout:fixed; font:9pt/1.4 var(--sans); text-align:center; }
+.row .node,.arrow { display:table-cell; vertical-align:middle; }
+.arrow { width:22pt; color:var(--accent); font-size:14pt; }
+.arrow::before { content:"→"; }
+.placeholder { padding:14pt; background:var(--wash); border-left:3pt solid var(--accent); font:10pt/1.5 var(--sans); }
+
+/* Browser preview: page-like column, leader fallback, hover only */
 @media screen {
-  body { max-width: 210mm; margin: 0 auto; padding: 32px clamp(20px, 6vw, 18mm); }
-  .cover { height: auto; min-height: 85vh; padding-bottom: 80px; }
-  .cover h1 { margin-top: 18vh; font-size: clamp(28pt, 7vw, 36pt); }
-  .toc, .chapter { padding-top: 56px; border-top: 1px solid var(--rule); margin-top: 56px; }
-  .toc a { display: flex; align-items: baseline; }
-  .toc-num { flex: 0 0 11mm; }
-  .toc a::after { content: ""; flex: 1; min-width: 24px; margin-left: 8px; border-bottom: 2px dotted var(--rule); }
-}
-@media screen and (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --paper: #14181d; --ink: #e6e9ec; --muted: #9ea8b2; --rule: #343c45; --wash: #1d232a; --accent: #6fbac2; }
+  body { max-width:210mm; margin:0 auto; padding:22mm clamp(18px,6vw,18mm); }
+  .cover { height:auto; min-height:250mm; }
+  .toc,.chapter { margin-top:22mm; border-top:1px solid var(--rule); padding-top:8mm; }
+  .toc a { display:flex; align-items:baseline; }
+  .num { flex:0 0 13mm; }
+  .toc a::after { content:""; flex:1; min-width:24px; margin-left:8px; border-bottom:2px dotted var(--rule); }
+  a:hover { color:var(--accent); }
+  a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .stat:hover,.diagram:hover,.checklist:hover { border-color:var(--accent); }
 }
 </style>
+{% block theme_overrides %}{% endblock %}
 </head>
 <body>
 
 <header class="cover">
-  <h1>{{ book.title }}</h1>
-  <div class="cover-rule"></div>
-  {% if book.subtitle %}<p class="cover-subtitle">{{ book.subtitle }}</p>{% endif %}
-  <div class="cover-meta">
-    {{ book.chapters|length }} chapter{{ book.chapters|length|pluralize }}<br>
-    Edition {{ book.content_hash|slice:":12" }}
-  </div>
+  <div class="imprint">Flivix</div>
+  <div class="bar"></div>
+  <h1{% if book.title|length > 45 %} class="long"{% endif %}>{{ book.title }}</h1>
+  {% if book.subtitle %}<p class="deck">{{ book.subtitle }}</p>{% endif %}
+  <table class="meta"><tr>
+    <td>{{ book.chapters|length }} chapter{{ book.chapters|length|pluralize }}</td>
+    <td>Edition {{ book.content_hash|slice:":12" }}</td>
+  </tr></table>
 </header>
 
 {% if book.toc %}
 <nav class="toc" aria-label="Table of contents">
   <h2>Contents</h2>
-  <ol>
-    {% for item in book.toc %}
-    <li><a href="#{{ item.anchor }}"><span class="toc-num">{{ item.order }}</span><span>{{ item.name }}</span></a></li>
-    {% endfor %}
+  <ol>{% for item in book.toc %}
+    <li><a href="#{{ item.anchor }}"><span class="num">{{ item.order }}</span><span>{{ item.name }}</span></a></li>{% endfor %}
   </ol>
 </nav>
 {% endif %}
@@ -167,44 +168,30 @@ td + td, th + th { border-left: .5pt solid var(--rule); }
 <main>
 {% for ch in book.chapters %}
 <section class="chapter" id="{{ ch.anchor }}">
-  <header class="chapter-head">
+  <header class="opener">
     <p class="kicker">Chapter {{ ch.order }}</p>
     <h1>{{ ch.name }}</h1>
     {% if ch.summary %}<p class="summary">{{ ch.summary }}</p>{% endif %}
   </header>
-
   {% for block in ch.blocks %}
-
     {% if block.type == "prose" %}
       {% if block.section %}{% ifchanged block.section %}<h2>{{ block.section }}</h2>{% endifchanged %}{% endif %}
-      <p class="prose-{{ block.style|default:'body' }}">{{ block.html|safe }}</p>
+      <p class="prose-{{ block.style|default:'body' }}">{{ block.html|default_if_none:""|safe }}</p>
 
     {% elif block.type == "quote" %}
       <figure class="quote">
-        <blockquote>{{ block.html|safe }}</blockquote>
-        {% if block.author or block.context %}
-        <figcaption>{% if block.author %}<strong>{{ block.author }}</strong>{% endif %}{% if block.author and block.context %}, {% endif %}{{ block.context }}</figcaption>
-        {% endif %}
+        <blockquote>{{ block.html|default_if_none:""|safe }}</blockquote>
+        {% if block.author or block.context %}<figcaption>{% if block.author %}<strong>{{ block.author }}</strong>{% endif %}{% if block.author and block.context %}, {% endif %}{{ block.context|default_if_none:"" }}</figcaption>{% endif %}
       </figure>
 
     {% elif block.type == "callout" %}
       <aside class="callout callout-{{ block.variant }}">
-        {% if block.variant == "tip" %}
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#3f7d5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
-        {% elif block.variant == "warning" %}
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#a8741a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 9v5M12 17.5v.01"/></svg>
-        {% elif block.variant == "danger" %}
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#a63d3d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zM12 7v6M12 17v.01"/></svg>
-        {% else %}
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#3b6ea5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.01"/></svg>
-        {% endif %}
         {% if block.title %}<h3>{{ block.title }}</h3>{% endif %}
-        <p>{{ block.html|safe }}</p>
+        <p>{{ block.html|default_if_none:""|safe }}</p>
       </aside>
 
     {% elif block.type == "stat_highlight" %}
-      <div class="stat-card">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#2f858f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>
+      <div class="stat">
         <div class="stat-value">{{ block.value }}</div>
         <div class="stat-label">{{ block.label }}</div>
         {% if block.html %}<p>{{ block.html|safe }}</p>{% endif %}
@@ -212,54 +199,53 @@ td + td, th + th { border-left: .5pt solid var(--rule); }
       </div>
 
     {% elif block.type == "comparison" %}
-      <table>
+      <table class="matrix">
         {% if block.caption %}<caption>{{ block.caption }}</caption>{% endif %}
         <thead><tr><th scope="col">{{ block.left_title }}</th><th scope="col">{{ block.right_title }}</th></tr></thead>
-        <tbody>
-          {% for row in block.rows %}
-          <tr><td>{{ row.left|safe }}</td><td>{{ row.right|safe }}</td></tr>
-          {% endfor %}
+        <tbody>{% for row in block.rows %}
+          <tr><td>{{ row.left|safe }}</td><td>{{ row.right|safe }}</td></tr>{% endfor %}
         </tbody>
       </table>
 
     {% elif block.type == "checklist" %}
       <div class="checklist">
         {% if block.title %}<h3>{{ block.title }}</h3>{% endif %}
-        <ul>
-          {% for item in block.items %}
-          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#2f858f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg>{{ item|safe }}</li>
-          {% endfor %}
-        </ul>
+        <ul>{% for item in block.items %}<li>{{ item|safe }}</li>{% endfor %}</ul>
       </div>
 
     {% elif block.type == "code" %}
-      <figure class="code-block">
+      <figure class="code">
         <div class="code-bar">
-          {% if block.language %}<span class="badge">{{ block.language }}</span>{% endif %}
-          <svg class="dots" width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="#d9675f"/><circle cx="15" cy="4" r="3" fill="#d9a441"/><circle cx="26" cy="4" r="3" fill="#5a9e6f"/></svg>
-          {{ block.filename }}
+          {% if block.language %}<span class="pill">{{ block.language }}</span>{% endif %}
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>{{ block.filename|default_if_none:"" }}
         </div>
-        {# code_escaped is pre-escaped: |safe stops Django escaping it a second time. #}
-        <pre><code class="language-{{ block.language }}">{{ block.code_escaped|safe }}</code></pre>
-        {% if block.caption %}<figcaption class="note">{{ block.caption }}</figcaption>{% endif %}
+        <pre><code>{{ block.code_escaped|safe }}</code></pre>
+        {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
       </figure>
 
     {% elif block.type == "diagram" %}
-      <figure class="diagram-box">
-        {% if block.svg_url %}
+      <figure class="diagram">
+        {% if block.nodes %}
+          {% if block.direction == "horizontal" and block.nodes|length <= 4 %}
+            <div class="row">{% for node in block.nodes %}{% if not forloop.first %}<span class="arrow"></span>{% endif %}<div class="node"><strong>{{ node.label }}</strong>{% if node.detail %}<small>{{ node.detail }}</small>{% endif %}</div>{% endfor %}</div>
+          {% else %}
+            <ol class="flow">{% for node in block.nodes %}
+              <li><div class="node"><strong>{{ node.label }}</strong>{% if node.detail %}<small>{{ node.detail }}</small>{% endif %}</div></li>{% endfor %}
+            </ol>
+          {% endif %}
+        {% elif block.svg_url %}
           <img src="{{ block.svg_url }}" alt="{{ block.caption|default:'Diagram' }}">
-        {% else %}
-          {% if block.mode == "mermaid" %}<div class="note">Mermaid source{% if block.syntax %} ({{ block.syntax }}){% endif %}</div>{% endif %}
+        {% elif block.mode == "ascii" and block.text_escaped %}
           <pre><code>{{ block.text_escaped|safe }}</code></pre>
+        {% else %}
+          <div class="placeholder"><strong>{{ block.caption|default:"Diagram" }}</strong><br>The visual for this figure is not included in this edition.</div>
         {% endif %}
-        {% if block.caption %}<figcaption class="note">{{ block.caption }}</figcaption>{% endif %}
+        {% if block.caption %}{% if block.nodes or block.svg_url or block.mode == "ascii" and block.text_escaped %}<figcaption>{{ block.caption }}</figcaption>{% endif %}{% endif %}
       </figure>
     {% endif %}
-
   {% endfor %}
 </section>
 {% endfor %}
 </main>
-
 </body>
 </html>
