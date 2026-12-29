@@ -40,7 +40,7 @@ class EbookView(APIView):
     def get(self, request):
 
     
-        ebooks = Ebook.objects.filter(user=request.user)
+        ebooks = Ebook.objects.filter(user__id=request.user.id)
         
         if not ebooks:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -124,7 +124,7 @@ class EbookOutlineApprovalView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request, ebookId):
-        ebook = get_object_or_404(Ebook, id=ebookId,user=request.user)
+        ebook = get_object_or_404(Ebook, id=ebookId, user__id=request.user.id)
 
 
         if ebook.status != Ebook.Status.PAUSED:
@@ -193,7 +193,7 @@ class EbookDetailView(APIView):
           themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
 
           ebooks = (
-                Ebook.objects.filter(id=ebookId, user=request.user)
+                Ebook.objects.filter(id=ebookId, user__id=request.user.id)
                 .prefetch_related(
                     Prefetch("chapters", queryset=chapters_qs),
                     Prefetch("ebook_themes", queryset=themes_qs),
@@ -214,9 +214,9 @@ class EbookThemeListView(APIView):
 
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
         themes = (
-            themes_qs.filter(created_by=request.user)
+            themes_qs.filter(created_by__id=request.user.id)
             if include_cross_book
-            else themes_qs.filter(ebook__id=ebookId, ebook__user=request.user)
+            else themes_qs.filter(ebook__id=ebookId, ebook__user__id=request.user.id)
         )
         if theme_id:
             themes = themes.filter(id=theme_id)
@@ -249,7 +249,7 @@ class EbookThemeListView(APIView):
 
 class EbookThemeDetailView(APIView):
     def get(self,request,ebookId,themeId):
-        theme = EbookThemeModel.objects.filter(ebook__id=ebookId, ebook__user=request.user, id=themeId).first()
+        theme = EbookThemeModel.objects.filter(ebook__id=ebookId, ebook__user__id=request.user.id, id=themeId).first()
 
         if not theme:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -288,7 +288,7 @@ class EbookPreviewView(APIView):
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
 
         ebook = (
-            Ebook.objects.filter(id=ebookId, user=request.user)
+            Ebook.objects.filter(id=ebookId, user__id=request.user.id)
             .prefetch_related(
                 Prefetch("chapters", queryset=chapters_qs),
                 Prefetch("ebook_themes", queryset=themes_qs),
@@ -303,7 +303,7 @@ class EbookPreviewView(APIView):
         if theme_id:
             selected_theme = next((t for t in themes if str(t.id) == str(theme_id)), None)
             if not selected_theme:
-                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by=request.user).first()
+                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by__id=request.user.id).first()
         if not selected_theme:
             selected_theme = next((t for t in themes if t.is_prior), None) or (themes[0] if themes else None)
 
@@ -335,7 +335,7 @@ class EbookDownloadView(APIView):
 
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
         ebook = (
-            Ebook.objects.filter(id=ebookId, user=request.user)
+            Ebook.objects.filter(id=ebookId, user__id=request.user.id)
             .prefetch_related(
                 Prefetch("chapters", queryset=chapters_qs),
                 Prefetch("ebook_themes", queryset=themes_qs),
@@ -350,7 +350,7 @@ class EbookDownloadView(APIView):
         if theme_id:
             selected_theme = next((t for t in themes if str(t.id) == str(theme_id)), None)
             if not selected_theme:
-                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by=request.user).first()
+                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by__id=request.user.id).first()
         if not selected_theme:
             selected_theme = next((t for t in themes if t.is_prior), None) or (themes[0] if themes else None)
 
