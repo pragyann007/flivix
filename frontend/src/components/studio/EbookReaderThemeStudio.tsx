@@ -5,10 +5,14 @@ import {
   ArrowLeft,
   Check,
   Download,
+  ExternalLink,
   Eye,
   Loader2,
   Palette,
+  RotateCcw,
   Sparkles,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import {
   downloadEbookPdf,
@@ -50,6 +54,7 @@ export function EbookReaderThemeStudio({
   const [loadingPreview, setLoadingPreview] = useState(true);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [zoom, setZoom] = useState<number>(100);
 
   const loadThemes = useCallback(
     async (crossBook: boolean) => {
@@ -150,19 +155,35 @@ export function EbookReaderThemeStudio({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleDownload()}
-          disabled={downloadingPdf}
-          className="press-btn inline-flex cursor-pointer items-center gap-2 border-2 border-[#1B1C19] bg-[#93000B] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-all hover:bg-[#B91C1C] disabled:opacity-60"
-        >
-          {downloadingPdf ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{downloadingPdf ? "Rendering PDF..." : "Download PDF"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href={`/pdf?${new URLSearchParams({
+              id: String(ebookId),
+              ...(selectedThemeId ? { theme_id: String(selectedThemeId) } : {}),
+              ...(selectedTemplateKey ? { template_key: selectedTemplateKey } : {}),
+            }).toString()}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center gap-2 border-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#1B1C19] transition-colors hover:bg-[#EAE8E3]"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span>Open Full PDF</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => void handleDownload()}
+            disabled={downloadingPdf}
+            className="press-btn inline-flex cursor-pointer items-center gap-2 border-2 border-[#1B1C19] bg-[#93000B] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-all hover:bg-[#B91C1C] disabled:opacity-60"
+          >
+            {downloadingPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{downloadingPdf ? "Rendering PDF..." : "Download PDF"}</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -329,36 +350,109 @@ export function EbookReaderThemeStudio({
 
         {/* Right: Live Book Reader Preview */}
         <section className="flex min-h-0 flex-col border-2 border-[#1B1C19] bg-[#FFFFFF] shadow-[4px_4px_0px_#1B1C19] xl:col-span-8">
-          <div className="flex items-center justify-between border-b-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2.5">
             <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#1B1C19]">
               <Eye className="h-4 w-4 text-[#00497F]" aria-hidden="true" />
               <span>Live Book Preview (Matches PDF Export)</span>
             </div>
-            {loadingPreview && (
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#474743]">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Updating...
-              </span>
-            )}
+
+            <div className="flex items-center gap-2">
+              {loadingPreview && (
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#93000B]">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Applying theme...
+                </span>
+              )}
+
+              {/* Zoom Controls */}
+              <div className="inline-flex items-center border border-[#1B1C19] bg-[#FFFFFF]">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(55, z - 15))}
+                  disabled={zoom <= 55}
+                  title="Zoom out to see full page"
+                  aria-label="Zoom out"
+                  className="cursor-pointer px-2 py-1 text-[#1B1C19] hover:bg-[#F5F3EE] disabled:opacity-40"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="border-x border-[#E4E2DD] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1B1C19] tabular-nums">
+                  {zoom}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(130, z + 15))}
+                  disabled={zoom >= 130}
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                  className="cursor-pointer px-2 py-1 text-[#1B1C19] hover:bg-[#F5F3EE] disabled:opacity-40"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                {zoom !== 100 && (
+                  <button
+                    type="button"
+                    onClick={() => setZoom(100)}
+                    title="Reset zoom to 100%"
+                    aria-label="Reset zoom"
+                    className="cursor-pointer border-l border-[#E4E2DD] px-2 py-1 text-[#474743] hover:bg-[#F5F3EE] hover:text-[#1B1C19]"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col bg-[#EAE8E3] p-3">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-auto bg-[#EAE8E3] p-3">
+            {loadingPreview && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#FBF9F4]/90 backdrop-blur-[2px] transition-opacity">
+                <Loader2 className="h-7 w-7 animate-spin text-[#93000B]" />
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#1B1C19]">
+                  Applying Theme &amp; Layout...
+                </div>
+                <p className="font-sans text-xs text-[#474743]">
+                  Rendering your book preview
+                </p>
+              </div>
+            )}
+
             {previewError ? (
               <div className="border-2 border-[#BA1A1A] bg-[#FFDAD6] p-4 font-sans text-xs text-[#93000A]">
                 {previewError}
               </div>
             ) : (
-              <iframe
-                key={`${selectedThemeId ?? "default"}-${selectedTemplateKey}`}
-                title={`Preview of ${ebookTitle}`}
-                srcDoc={previewHtml}
+              <div
+                className="mx-auto flex w-full flex-1 flex-col items-center"
                 style={{
-                  width: "100%",
-                  height: "clamp(680px, 78vh, 980px)",
                   minHeight: "760px",
                 }}
-                className="w-full flex-1 overflow-auto border-0 bg-white shadow-[3px_3px_0px_#1B1C19]"
-              />
+              >
+                <div
+                  style={{
+                    width: `${10000 / zoom}%`,
+                    transform: `scale(${zoom / 100})`,
+                    transformOrigin: "top center",
+                    height: `${78 * (100 / zoom)}vh`,
+                    minHeight: `${760 * (100 / zoom)}px`,
+                  }}
+                  className="flex flex-col transition-transform duration-150"
+                >
+                  <iframe
+                    key={`${selectedThemeId ?? "default"}-${selectedTemplateKey}`}
+                    title={`Preview of ${ebookTitle}`}
+                    srcDoc={previewHtml}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      minHeight: "760px",
+                    }}
+                    className={`w-full flex-1 overflow-auto border-0 bg-white shadow-[3px_3px_0px_#1B1C19] transition-opacity duration-150 ${
+                      loadingPreview ? "opacity-25 pointer-events-none" : "opacity-100"
+                    }`}
+                  />
+                </div>
+              </div>
             )}
           </div>
         </section>

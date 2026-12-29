@@ -380,12 +380,11 @@ export async function fetchEbookPreviewHtml(
   }
 }
 
-export async function downloadEbookPdf(
+export async function fetchEbookPdfBlob(
   ebookId: number,
   themeId?: number | null,
-  templateKey?: string | null,
-  filename?: string
-): Promise<{ ok: boolean; error?: string }> {
+  templateKey?: string | null
+): Promise<{ ok: boolean; blobUrl?: string; error?: string }> {
   try {
     const params = new URLSearchParams();
     if (themeId) params.set("theme_id", String(themeId));
@@ -399,24 +398,39 @@ export async function downloadEbookPdf(
     if (!res.ok) {
       return {
         ok: false,
-        error: `PDF download failed (HTTP ${res.status}).`,
+        error: `PDF rendering failed (HTTP ${res.status}).`,
       };
     }
 
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename || `flivix_ebook_${ebookId}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-    return { ok: true };
+    const rawBlob = await res.blob();
+    const pdfBlob = new Blob([rawBlob], { type: "application/pdf" });
+    const blobUrl = window.URL.createObjectURL(pdfBlob);
+    return { ok: true, blobUrl };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Network error downloading PDF.",
+      error: err instanceof Error ? err.message : "Network error loading PDF.",
     };
   }
+}
+
+export async function downloadEbookPdf(
+  ebookId: number,
+  themeId?: number | null,
+  templateKey?: string | null,
+  filename?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetchEbookPdfBlob(ebookId, themeId, templateKey);
+  if (!res.ok || !res.blobUrl) {
+    return { ok: false, error: res.error || "PDF download failed." };
+  }
+
+  const a = document.createElement("a");
+  a.href = res.blobUrl;
+  a.download = filename || `flivix_ebook_${ebookId}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(res.blobUrl);
+  return { ok: true };
 }
