@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen } from "lucide-react";
 
 const HERO_SPECS = [
   { code: "01", label: "KNOWLEDGE INGESTION", value: "PDF · DOCX · TXT · Rough Text" },
-  { code: "02", label: "DIGITAL PERSONA", value: "Your Voice & Tone Locked" },
+  { code: "02", label: "WRITING VOICE", value: "Your Voice & Tone Locked" },
   { code: "03", label: "HUMAN CHECKPOINTS", value: "Stateful Stage Approvals" },
   { code: "04", label: "DESIGN STUDIO & PDF", value: "10–40 Page Visual Editions" },
 ];

@@ -13,7 +13,7 @@ const EPHEMERAL_ITEMS = [
 const LASTING_BOOK_ITEMS = [
   "10–40 page structured digital publication built to keep",
   "Grounded in your reusable Knowledge Ingestion pool",
-  "Calibrated to your Digital Persona, tone, and audience",
+  "Written in your own voice, tone, and style",
   "Typeset with custom SVG diagrams, cards, and timelines",
 ];
 
@@ -40,7 +40,7 @@ export function ComparisonSection() {
           <p className="max-w-md font-sans text-sm leading-relaxed text-[#474743]">
             Your best ideas already live in YouTube scripts, blog drafts, and
             lecture notes. Upload them as PDF, DOCX, TXT, or pasted text into a
-            reusable personal knowledge base—and turn them into a durable book.
+            reusable notes &amp; files—and turn them into a durable book.
           </p>
         </div>
 
@@ -122,14 +122,14 @@ export function ComparisonSection() {
                     KNOWLEDGE INGESTION
                   </div>
                   <p className="mt-1 font-sans text-xs text-[#474743]">
-                    Reusable personal knowledge base from uploaded PDFs, DOCX,
+                    Reusable personal notes library from uploaded PDFs, DOCX,
                     TXT, and pasted scripts or rough ideas.
                   </p>
                 </div>
                 <div className="border-2 border-[#1B1C19] bg-[#FBF9F4] p-3.5">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#904D00]">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    DIGITAL PERSONA
+                    YOUR WRITING VOICE
                   </div>
                   <p className="mt-1 font-sans text-xs text-[#474743]">
                     Captures your voice, expertise, audience level, and layout

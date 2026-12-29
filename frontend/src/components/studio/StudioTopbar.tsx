@@ -21,10 +21,10 @@ export function StudioTopbar({
 }: StudioTopbarProps) {
   const breadcrumbLabel =
     activeSection === "ebooks"
-      ? "PRESS STUDIO / 03 · EBOOK STUDIO"
+      ? "BOOK STUDIO / 03 · WRITE & DESIGN"
       : activeSection === "knowledge"
-        ? "PRESS STUDIO / 01 · KNOWLEDGE BASE"
-        : "PRESS STUDIO / 02 · DIGITAL PERSONA";
+        ? "BOOK STUDIO / 01 · YOUR NOTES & FILES"
+        : "BOOK STUDIO / 02 · WRITING VOICE";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b-2 border-[#1B1C19] bg-[#FBF9F4] px-4 sm:px-6 lg:px-8">
@@ -63,7 +63,7 @@ export function StudioTopbar({
           className="press-btn inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#93000B] px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-[#B91C1C]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Add Source</span>
+          <span>Add Notes</span>
         </button>
       </div>
     </header>

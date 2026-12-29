@@ -533,7 +533,7 @@ export default function DashboardPage() {
             <div className="mt-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#00497F]">
-                  SYNTHESIZED DIGITAL PERSONA
+                  YOUR WRITING VOICE &amp; STYLE
                 </span>
                 {!isEditingPersona && (
                   <button
@@ -574,7 +574,7 @@ export default function DashboardPage() {
                       className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#93000B] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase text-white shadow-[2px_2px_0px_#1B1C19] hover:bg-[#B91C1C]"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{savingPersona ? "Saving..." : "Save Persona"}</span>
+                      <span>{savingPersona ? "Saving..." : "Save Voice"}</span>
                     </button>
                   </div>
                 </div>

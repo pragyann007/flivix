@@ -12,14 +12,14 @@ const CHECKPOINTS = [
   },
   {
     code: "GATE 02",
-    title: "Citation & Fact Verification",
-    body: "Every claim traces back to your uploaded notes or papers—spot gaps before they reach students.",
+    title: "Citation & Guardrail Checks (Upcoming)",
+    body: "Automated fact-checking evals and safety guardrails are planned next so you can spot unsupported claims before export.",
     icon: Eye,
   },
   {
     code: "GATE 03",
-    title: "Targeted Section Revision",
-    body: "Rewrite an example, tighten a derivation, or swap a callout box without regenerating the whole book.",
+    title: "Theme Selection & PDF Preview",
+    body: "After chapters finish, preview your book across multiple print-ready themes and download the matching PDF.",
     icon: Edit3,
   },
 ];

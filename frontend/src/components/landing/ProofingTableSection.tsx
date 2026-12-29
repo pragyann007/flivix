@@ -22,12 +22,12 @@ const PIPELINE_STAGES = [
   },
   {
     code: "03",
-    name: "Editorial Guardian",
-    role: "PERSONA GUARDRAILS",
+    name: "Outline Review",
+    role: "HUMAN APPROVAL GATE",
     detail:
-      "Sets content boundaries, quality criteria, and enforces your Digital Persona guardrails.",
+      "Pauses so you can approve the chapter plan or ask for changes before any chapters are written.",
     checkpoint: true,
-    gateLabel: "CHECKPOINT 01 · APPROVE IDEA & OUTLINE",
+    gateLabel: "CHECKPOINT 01 · APPROVE OR REVISE OUTLINE",
   },
   {
     code: "04",
@@ -64,12 +64,12 @@ const PIPELINE_STAGES = [
   },
   {
     code: "08",
-    name: "Quality Agent",
-    role: "AUDIT & PROOF",
+    name: "Quality & Evals (Upcoming)",
+    role: "PLANNED NEXT · GUARDRAILS & EVALS",
     detail:
-      "Reviews content consistency, source traceability, accuracy, and layout completeness before export.",
+      "Automated quality evals, citation checks, and safety guardrails are planned next before final export.",
     checkpoint: true,
-    gateLabel: "CHECKPOINT 03 · DESIGN STUDIO & FINAL APPROVAL",
+    gateLabel: "UPCOMING · AUTOMATED EVALS & GUARDRAILS",
   },
 ];
 

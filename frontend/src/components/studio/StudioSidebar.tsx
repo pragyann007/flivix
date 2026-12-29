@@ -91,7 +91,7 @@ export function StudioSidebar({
             >
               <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
                 <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>01 · Knowledge Base</span>
+                <span>01 · Your Notes &amp; Files</span>
               </span>
             </button>
 
@@ -109,7 +109,7 @@ export function StudioSidebar({
             >
               <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>02 · Digital Persona</span>
+                <span>02 · Writing Voice</span>
               </span>
             </button>
 
@@ -128,7 +128,7 @@ export function StudioSidebar({
             >
               <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>03 · Ebook Studio</span>
+                <span>03 · Book Studio</span>
               </span>
               <span className="rounded-[2px] border border-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#14532D]">
                 LIVE
@@ -140,23 +140,23 @@ export function StudioSidebar({
         {/* Live Studio Telemetry Mini-Card */}
         <div className="mx-3.5 mt-6 border-2 border-[#1B1C19] bg-[#FFFFFF] p-3.5 shadow-[3px_3px_0px_#1B1C19]">
           <div className="border-b border-[#E4E2DD] pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#00497F]">
-            STUDIO TELEMETRY
+            STUDIO SNAPSHOT
           </div>
           <dl className="mt-2.5 space-y-2 font-mono text-[11px]">
             <div className="flex items-center justify-between">
-              <dt className="text-[#474743]">Total Sources</dt>
+              <dt className="text-[#474743]">Saved Notes</dt>
               <dd className="font-semibold text-[#1B1C19] tabular-nums">
                 {totalSources}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-[#474743]">Indexed Chunks</dt>
+              <dt className="text-[#474743]">Text Snippets</dt>
               <dd className="font-semibold text-[#1B1C19] tabular-nums">
                 {totalChunks}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-[#474743]">Persona Status</dt>
+              <dt className="text-[#474743]">Writing Voice</dt>
               <dd
                 className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
                   personaSynced || totalSources > 0

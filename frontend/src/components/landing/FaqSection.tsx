@@ -6,11 +6,11 @@ import { ChevronDown } from "lucide-react";
 const FAQS = [
   {
     q: "How is Flivix different from a general AI writing assistant?",
-    a: "General chat tools rely on one-shot, ungrounded prompts. Flivix pairs a persistent Digital Persona with a reusable knowledge base built from your uploaded PDF, DOCX, TXT, and rough text sources—then routes your book through 8 specialized editorial stages with human-in-the-loop approval checkpoints.",
+    a: "General chat tools rely on one-shot prompts. Flivix pairs your personal writing voice with your uploaded PDF, DOCX, TXT, and rough notes—then guides your book through outline approval, live chapter drafting, and multi-theme PDF export. Automated guardrails and quality evals are planned next.",
   },
   {
     q: "How does pricing work—is the first book really free?",
-    a: "Yes. You can generate your first complete 10–40 page publication free with full access to Knowledge Ingestion, Digital Persona, human approval checkpoints, Design Studio themes, and Print-Ready PDF export. After that, $19 USD gets you 2 full publications, or $49 USD for 6.",
+    a: "Yes. You can generate your first complete 10–40 page publication free with full access to Notes & Files, Writing Voice, outline approval checkpoints, Design Studio themes, and Print-Ready PDF export. After that, $19 USD gets you 2 full publications, or $49 USD for 6.",
   },
   {
     q: "Can I approve and revise outlines, content, and themes before exporting?",
