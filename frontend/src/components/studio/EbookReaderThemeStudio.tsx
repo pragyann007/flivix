@@ -328,7 +328,7 @@ export function EbookReaderThemeStudio({
         </aside>
 
         {/* Right: Live Book Reader Preview */}
-        <section className="flex flex-col border-2 border-[#1B1C19] bg-[#FFFFFF] shadow-[4px_4px_0px_#1B1C19] xl:col-span-8">
+        <section className="flex min-h-0 flex-col border-2 border-[#1B1C19] bg-[#FFFFFF] shadow-[4px_4px_0px_#1B1C19] xl:col-span-8">
           <div className="flex items-center justify-between border-b-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2.5">
             <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#1B1C19]">
               <Eye className="h-4 w-4 text-[#00497F]" aria-hidden="true" />
@@ -342,16 +342,22 @@ export function EbookReaderThemeStudio({
             )}
           </div>
 
-          <div className="relative min-h-[760px] flex-1 bg-[#EAE8E3] p-3">
+          <div className="flex min-h-0 flex-1 flex-col bg-[#EAE8E3] p-3">
             {previewError ? (
               <div className="border-2 border-[#BA1A1A] bg-[#FFDAD6] p-4 font-sans text-xs text-[#93000A]">
                 {previewError}
               </div>
             ) : (
               <iframe
+                key={`${selectedThemeId ?? "default"}-${selectedTemplateKey}`}
                 title={`Preview of ${ebookTitle}`}
                 srcDoc={previewHtml}
-                className="h-[78vh] min-h-[740px] w-full border-2 border-[#1B1C19] bg-white shadow-[3px_3px_0px_#1B1C19]"
+                style={{
+                  width: "100%",
+                  height: "clamp(680px, 78vh, 980px)",
+                  minHeight: "760px",
+                }}
+                className="w-full flex-1 overflow-auto border-0 bg-white shadow-[3px_3px_0px_#1B1C19]"
               />
             )}
           </div>
