@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ book.theme }}">
+<html lang="en" data-theme="{{ tokens.slug|default:book.theme|default:'minimalist' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,20 +7,32 @@
 <style>
 /* Theme files override :root only. @page needs literal values. */
 :root {
-  --paper:#ffffff; --ink:#15202b; --muted:#5d6874; --rule:#d8dee4; --wash:#f4f6f8;
-  --accent:#1f6670; --accent-wash:#edf5f6;
-  --info:#345f91; --info-wash:#f0f4fa; --tip:#347153; --tip-wash:#eef6f1;
-  --warn:#946515; --warn-wash:#fbf5e9; --danger:#9e3838; --danger-wash:#fbf0f0;
-  --bar:#1d2630; --bar-ink:#e8edf2;
-  --serif:"Source Serif 4","Charter","DejaVu Serif",Georgia,serif;
-  --sans:"Inter","Helvetica Neue","DejaVu Sans",Arial,sans-serif;
-  --mono:"JetBrains Mono","DejaVu Sans Mono",Menlo,monospace;
+  --paper:{{ tokens.paper|default:"#ffffff" }};
+  --ink:{{ tokens.ink|default:"#15202b" }};
+  --muted:{{ tokens.muted|default:"#5d6874" }};
+  --rule:{{ tokens.rule|default:"#d8dee4" }};
+  --wash:{{ tokens.wash|default:"#f4f6f8" }};
+  --accent:{{ tokens.accent|default:"#1f6670" }};
+  --accent-wash:{{ tokens.accent_wash|default:"#edf5f6" }};
+  --info:{{ tokens.info|default:"#345f91" }};
+  --info-wash:{{ tokens.info_wash|default:"#f0f4fa" }};
+  --tip:{{ tokens.tip|default:"#347153" }};
+  --tip-wash:{{ tokens.tip_wash|default:"#eef6f1" }};
+  --warn:{{ tokens.warn|default:"#946515" }};
+  --warn-wash:{{ tokens.warn_wash|default:"#fbf5e9" }};
+  --danger:{{ tokens.danger|default:"#9e3838" }};
+  --danger-wash:{{ tokens.danger_wash|default:"#fbf0f0" }};
+  --bar:{{ tokens.bar|default:"#1d2630" }};
+  --bar-ink:{{ tokens.bar_ink|default:"#e8edf2" }};
+  --serif:{{ tokens.serif|default:'"Source Serif 4","Charter","DejaVu Serif",Georgia,serif' }};
+  --sans:{{ tokens.sans|default:'"Inter","Helvetica Neue","DejaVu Sans",Arial,sans-serif' }};
+  --mono:{{ tokens.mono|default:'"JetBrains Mono","DejaVu Sans Mono",Menlo,monospace' }};
 }
 @page {
-  size:A4; margin:22mm 18mm; background:#ffffff;
-  @top-left { content:"Flivix"; width:40%; font:bold 8pt "Inter","DejaVu Sans",sans-serif; color:#1f6670; }
-  @top-right { content:string(chapter); width:40%; text-align:right; white-space:nowrap; font:8pt "Inter","DejaVu Sans",sans-serif; color:#5d6874; }
-  @bottom-right { content:counter(page); font:9pt "Inter","DejaVu Sans",sans-serif; color:#15202b; }
+  size:A4; margin:22mm 18mm; background:{{ tokens.paper|default:"#ffffff" }};
+  @top-left { content:"Flivix"; width:40%; font:bold 8pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.accent|default:"#1f6670" }}; }
+  @top-right { content:string(chapter); width:40%; text-align:right; white-space:nowrap; font:8pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.muted|default:"#5d6874" }}; }
+  @bottom-right { content:counter(page); font:9pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.ink|default:"#15202b" }}; }
 }
 @page :first { @top-left{content:none} @top-right{content:none} @bottom-right{content:none} }
 
