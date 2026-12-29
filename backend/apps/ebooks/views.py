@@ -17,6 +17,7 @@ from .serializers import EbookSerializer,PlainEbookSerialiser
 from rest_framework.permissions import AllowAny
 from django.template.loader import render_to_string
 from .nomrlaisers import normalise_db_ebook
+import weasyprint
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     permission_classes=[AllowAny]
@@ -227,7 +228,49 @@ class EbookPreviewView(APIView):
 
     
 
+class EbookDownloadView(APIView):
+    permission_classes=[AllowAny]
+    # view the ebook pdf
+
+    def get(self,request,ebookId):
+        blocks_qs = ChapterBlock.objects.order_by("order", "id")
+
+        chapters_qs = (
+            EbookChapter.objects.order_by("order", "id")
+            .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
+        )
+
+        ebook = (
+            # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
+            Ebook.objects.filter(id=ebookId )
+            .prefetch_related(Prefetch("chapters", queryset=chapters_qs)).first()
+        )
+        # serialiser = EbookSerializer(ebooks,many=True)
+        
+        normalised = normalise_db_ebook(ebook).model_dump()
+        
+        
+        
+        html = render_to_string(
+        
+        
+            "ebooks/themes/minimalist_html_theme.html",
+            {"book":normalised}
+        )
+        
+        pdf_bytes = weasyprint.HTML(string=html,base_url=request.build_absolute_uri("/")).write_pdf()
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="ebook_{ebook.id}.pdf"'
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
             
+        # return Response({
+        #     "html":html,
+            
+            
+        # })
+    
+        
                 
 
 
