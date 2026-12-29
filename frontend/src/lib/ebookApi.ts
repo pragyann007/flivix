@@ -31,6 +31,39 @@ export interface EbookCompletedEvent {
   status: string;
 }
 
+export interface ChapterStatusEvent {
+  ebook_id: number;
+  order: number;
+  name: string;
+  status: string;
+  error?: string;
+}
+
+export interface EbookListItem {
+  id: number;
+  title: string;
+  short_description: string;
+  prompt: string;
+  desired_pages: number;
+  actual_pages: number | null;
+  last_completed_chapter: number;
+  outline: OutlineChapterItem[] | Record<string, unknown>;
+  status: "queued" | "drafting" | "paused" | "completed" | "failed" | string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EbookThemeItem {
+  id: number;
+  slug?: string;
+  name: string;
+  rationale?: string;
+  template_key?: string;
+  tokens: Record<string, string>;
+  is_prior: boolean;
+  is_ai_suggested: boolean;
+}
+
 export interface EbookFailedEvent {
   ebook_id: number;
   status?: string;
@@ -203,26 +236,187 @@ export async function fetchEbookStatus(
       cache: "no-store",
     });
 
-    const data = (await res.json().catch(() => null)) as
-      | (Omit<EbookStatusResponse, "ok"> & { detail?: string })
-      | null;
+    const json = (await res.json().catch(() => null)) as {
+      data?: Array<
+        Omit<EbookStatusResponse, "ok"> & { id?: number }
+      >;
+      detail?: string;
+    } | null;
 
-    if (!res.ok || !data) {
+    if (!res.ok || !json) {
       return {
         ok: false,
-        error: data?.detail || `Failed to check book progress (HTTP ${res.status}).`,
+        error: json?.detail || `Failed to check book progress (HTTP ${res.status}).`,
+      };
+    }
+
+    const record = Array.isArray(json.data) ? json.data[0] : undefined;
+    if (!record) {
+      return {
+        ok: false,
+        error: "Book record not found.",
       };
     }
 
     return {
       ok: true,
-      ...data,
+      ebook_id: record.id ?? ebookId,
+      ...record,
     };
   } catch (err) {
     return {
       ok: false,
       error:
         err instanceof Error ? err.message : "Network error checking progress.",
+    };
+  }
+}
+
+export async function fetchAllEbooks(): Promise<{
+  ok: boolean;
+  ebooks: EbookListItem[];
+  error?: string;
+}> {
+  try {
+    const res = await authFetch("/api/ebooks/", {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    if (res.status === 404) {
+      return { ok: true, ebooks: [] };
+    }
+
+    const json = (await res.json().catch(() => null)) as {
+      ebooks?: EbookListItem[];
+      detail?: string;
+    } | null;
+
+    if (!res.ok || !json) {
+      return {
+        ok: false,
+        ebooks: [],
+        error: json?.detail || `Could not load your books (HTTP ${res.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      ebooks: json.ebooks ?? [],
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      ebooks: [],
+      error: err instanceof Error ? err.message : "Network error loading books.",
+    };
+  }
+}
+
+export async function fetchEbookThemes(
+  ebookId: number,
+  includeCrossBook = false
+): Promise<{ ok: boolean; themes: EbookThemeItem[]; error?: string }> {
+  try {
+    const qs = includeCrossBook ? "?include_cross_book=true" : "";
+    const res = await authFetch(`/api/ebooks/${ebookId}/themes/${qs}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    const json = (await res.json().catch(() => null)) as {
+      themes?: EbookThemeItem[];
+      detail?: string;
+    } | null;
+
+    if (!res.ok || !json) {
+      return {
+        ok: false,
+        themes: [],
+        error: json?.detail || `Failed to load themes (HTTP ${res.status}).`,
+      };
+    }
+
+    return { ok: true, themes: json.themes ?? [] };
+  } catch (err) {
+    return {
+      ok: false,
+      themes: [],
+      error: err instanceof Error ? err.message : "Network error loading themes.",
+    };
+  }
+}
+
+export async function fetchEbookPreviewHtml(
+  ebookId: number,
+  themeId?: number | null,
+  templateKey?: string | null
+): Promise<{ ok: boolean; html?: string; error?: string }> {
+  try {
+    const params = new URLSearchParams();
+    if (themeId) params.set("theme_id", String(themeId));
+    if (templateKey) params.set("template_key", templateKey);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+
+    const res = await authFetch(`/api/ebooks/${ebookId}/preview/${qs}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `Preview unavailable (HTTP ${res.status}).`,
+      };
+    }
+
+    const html = await res.text();
+    return { ok: true, html };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error loading preview.",
+    };
+  }
+}
+
+export async function downloadEbookPdf(
+  ebookId: number,
+  themeId?: number | null,
+  templateKey?: string | null,
+  filename?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const params = new URLSearchParams();
+    if (themeId) params.set("theme_id", String(themeId));
+    if (templateKey) params.set("template_key", templateKey);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+
+    const res = await authFetch(`/api/ebooks/${ebookId}/download/${qs}`, {
+      method: "GET",
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `PDF download failed (HTTP ${res.status}).`,
+      };
+    }
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || `flivix_ebook_${ebookId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error downloading PDF.",
     };
   }
 }

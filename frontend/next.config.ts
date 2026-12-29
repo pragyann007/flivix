@@ -35,6 +35,14 @@ const nextConfig: NextConfig = {
       destination: `${apiTarget}/api/knowledge/`,
     },
     {
+      source: "/api/knowledge/persona",
+      destination: `${apiTarget}/api/knowledge/persona/`,
+    },
+    {
+      source: "/api/knowledge/persona/",
+      destination: `${apiTarget}/api/knowledge/persona/`,
+    },
+    {
       source: "/api/knowledge/:id",
       destination: `${apiTarget}/api/knowledge/:id/`,
     },
@@ -65,6 +73,38 @@ const nextConfig: NextConfig = {
     {
       source: "/api/ebooks/:id/outline_approval/",
       destination: `${apiTarget}/api/ebooks/:id/outline_approval/`,
+    },
+    {
+      source: "/api/ebooks/:id/themes",
+      destination: `${apiTarget}/api/ebooks/:id/themes/`,
+    },
+    {
+      source: "/api/ebooks/:id/themes/",
+      destination: `${apiTarget}/api/ebooks/:id/themes/`,
+    },
+    {
+      source: "/api/ebooks/:id/themes/:themeId",
+      destination: `${apiTarget}/api/ebooks/:id/themes/:themeId/`,
+    },
+    {
+      source: "/api/ebooks/:id/themes/:themeId/",
+      destination: `${apiTarget}/api/ebooks/:id/themes/:themeId/`,
+    },
+    {
+      source: "/api/ebooks/:id/preview",
+      destination: `${apiTarget}/api/ebooks/:id/preview/`,
+    },
+    {
+      source: "/api/ebooks/:id/preview/",
+      destination: `${apiTarget}/api/ebooks/:id/preview/`,
+    },
+    {
+      source: "/api/ebooks/:id/download",
+      destination: `${apiTarget}/api/ebooks/:id/download/`,
+    },
+    {
+      source: "/api/ebooks/:id/download/",
+      destination: `${apiTarget}/api/ebooks/:id/download/`,
     },
   ];
 },
