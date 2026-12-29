@@ -1,0 +1,22 @@
+{% extends "ebooks/themes/minimalist_html_theme.html" %}
+{% block theme_overrides %}
+<style>
+:root {
+  --paper:{{ tokens.paper|default:"#f7f9fa" }};
+  --ink:{{ tokens.ink|default:"#1c2526" }};
+  --muted:{{ tokens.muted|default:"#5c6b6e" }};
+  --rule:{{ tokens.rule|default:"#d7e0e2" }};
+  --wash:{{ tokens.wash|default:"#edf2f4" }};
+  --accent:{{ tokens.accent|default:"#1b4332" }};
+  --accent-wash:{{ tokens.accent_wash|default:"#e9f3ee" }};
+}
+@page {
+  size:A4; margin:24mm 19mm; background:{{ tokens.paper|default:"#f7f9fa" }};
+  @top-left { content:"Flivix Nordic"; width:40%; font:bold 8pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.accent|default:"#1b4332" }}; }
+  @top-right { content:string(chapter); width:40%; text-align:right; white-space:nowrap; font:8pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.muted|default:"#5c6b6e" }}; }
+  @bottom-right { content:counter(page); font:9pt "Inter","DejaVu Sans",sans-serif; color:{{ tokens.ink|default:"#1c2526" }}; }
+}
+.bar { width:44mm; height:3pt; }
+.toc li { border-bottom:.5pt solid var(--rule); }
+</style>
+{% endblock %}

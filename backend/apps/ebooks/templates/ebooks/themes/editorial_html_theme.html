@@ -1,0 +1,25 @@
+{% extends "ebooks/themes/minimalist_html_theme.html" %}
+{% block theme_overrides %}
+<style>
+:root {
+  --paper:{{ tokens.paper|default:"#fbf9f4" }};
+  --ink:{{ tokens.ink|default:"#1b1c19" }};
+  --muted:{{ tokens.muted|default:"#57544d" }};
+  --rule:{{ tokens.rule|default:"#d6d1c7" }};
+  --wash:{{ tokens.wash|default:"#f2efe8" }};
+  --accent:{{ tokens.accent|default:"#93000b" }};
+  --accent-wash:{{ tokens.accent_wash|default:"#faeceb" }};
+  --serif:"Source Serif 4","Georgia",serif;
+  --sans:"Playfair Display","Georgia",serif;
+}
+@page {
+  size:A4; margin:24mm 20mm; background:{{ tokens.paper|default:"#fbf9f4" }};
+  @top-left { content:"FLIVIX EDITORIAL"; width:45%; font:bold 7.5pt "Inter","DejaVu Sans",sans-serif; letter-spacing:0.12em; color:{{ tokens.accent|default:"#93000b" }}; }
+  @top-right { content:string(chapter); width:45%; text-align:right; white-space:nowrap; font:italic 8pt "Georgia",serif; color:{{ tokens.muted|default:"#57544d" }}; }
+  @bottom-right { content:counter(page); font:9pt "Georgia",serif; color:{{ tokens.ink|default:"#1b1c19" }}; }
+}
+.cover h1 { font-family:var(--serif); font-weight:700; letter-spacing:-0.03em; }
+.opener { border-bottom:3pt double var(--ink); }
+.quote { border-left:4pt solid var(--accent); background:var(--accent-wash); }
+</style>
+{% endblock %}

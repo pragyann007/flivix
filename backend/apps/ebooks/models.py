@@ -132,9 +132,12 @@ from django.db.models import Q
 class EbookThemeModel(models.Model):
     class TemplateKey(models.TextChoices):
         MINIMALIST = "minimalist", "Minimalist"
-        # Add future layout templates here as they ship:
-        # EDITORIAL = "editorial", "Editorial"
-        # TECHNICAL = "technical", "Technical"
+        EDITORIAL = "editorial", "Editorial"
+        TECHNICAL = "technical", "Technical"
+        ATELIER = "atelier", "Atelier"
+        NOIR = "noir", "Noir"
+        ACADEMIC = "academic", "Academic"
+        NORDIC = "nordic", "Nordic"
 
     ebook = models.ForeignKey(
         Ebook,

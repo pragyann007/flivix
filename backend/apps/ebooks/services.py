@@ -14,7 +14,7 @@ from .models import Ebook
 import selectors
 import sys
 
-TRACKED_NODES = {"context_generate_node", "outline_generate_node","chapter_node","human_feedback_node"}
+TRACKED_NODES = {"context_generate_node", "outline_generate_node", "generate_theme", "chapter_node", "human_feedback_node"}
 
 
 async def _update_ebook(ebook_id, **fields):

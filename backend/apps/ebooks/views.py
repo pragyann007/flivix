@@ -14,17 +14,33 @@ from core.sockets import sio
 from asgiref.sync import async_to_sync
 from django.db.models import Prefetch
 from .serializers import EbookSerializer,PlainEbookSerialiser
-from rest_framework.permissions import AllowAny
 from django.template.loader import render_to_string
 from .nomrlaisers import normalise_db_ebook
 import weasyprint
+
+
+THEME_TEMPLATE_MAP = {
+    "minimalist": "ebooks/themes/minimalist_html_theme.html",
+    "editorial": "ebooks/themes/editorial_html_theme.html",
+    "technical": "ebooks/themes/technical_html_theme.html",
+    "atelier": "ebooks/themes/atelier_html_theme.html",
+    "noir": "ebooks/themes/noir_html_theme.html",
+    "academic": "ebooks/themes/academic_html_theme.html",
+    "nordic": "ebooks/themes/nordic_html_theme.html",
+}
+
+
+def _resolve_theme_template(selected_theme, template_key_override=None):
+    key = template_key_override or (selected_theme.template_key if selected_theme else "minimalist")
+    return THEME_TEMPLATE_MAP.get(key, "ebooks/themes/minimalist_html_theme.html")
+
+
 class EbookView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
-    permission_classes=[AllowAny]
     def get(self, request):
 
     
-        ebooks = Ebook.objects.all()
+        ebooks = Ebook.objects.filter(user=request.user)
         
         if not ebooks:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -166,32 +182,6 @@ class EbookOutlineApprovalView(APIView):
 
 
 class EbookDetailView(APIView):
-    permission_classes=[AllowAny]
-    def get(self, request, ebookId):
-          blocks_qs = ChapterBlock.objects.order_by("order", "id")
-
-          chapters_qs = (
-                EbookChapter.objects.order_by("order", "id")
-                .prefetch_related(Prefetch("chapter_blocks", queryset=blocks_qs))
-            )
-
-          ebooks = (
-                # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
-                Ebook.objects.filter(id=ebookId
-                                     
-                                     
-                                     )
-                .prefetch_related(Prefetch("chapters", queryset=chapters_qs))
-            )
-          serialiser = EbookSerializer(ebooks,many=True)
-          
-          return Response({"data":serialiser.data},status=status.HTTP_200_OK)
-
-
-
-
-class EbookDetailView(APIView):
-    permission_classes=[AllowAny]
     def get(self, request, ebookId):
           blocks_qs = ChapterBlock.objects.order_by("order", "id")
 
@@ -203,8 +193,7 @@ class EbookDetailView(APIView):
           themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
 
           ebooks = (
-                # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
-                Ebook.objects.filter(id=ebookId)
+                Ebook.objects.filter(id=ebookId, user=request.user)
                 .prefetch_related(
                     Prefetch("chapters", queryset=chapters_qs),
                     Prefetch("ebook_themes", queryset=themes_qs),
@@ -216,7 +205,7 @@ class EbookDetailView(APIView):
 
 
 class EbookThemeListView(APIView):
-    def get(self, request, ebook_id):
+    def get(self, request, ebookId):
         params = request.query_params
 
         include_cross_book = params.get("include_cross_book", "false").lower() == "true"
@@ -224,7 +213,11 @@ class EbookThemeListView(APIView):
         tags = params.getlist("tag")
 
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
-        themes = themes_qs if include_cross_book else themes_qs.filter(ebook__id=ebook_id)
+        themes = (
+            themes_qs.filter(created_by=request.user)
+            if include_cross_book
+            else themes_qs.filter(ebook__id=ebookId, ebook__user=request.user)
+        )
         if theme_id:
             themes = themes.filter(id=theme_id)
 
@@ -232,12 +225,23 @@ class EbookThemeListView(APIView):
 
         return Response(
             {
-                "ebook_id": ebook_id,
+                "ebook_id": ebookId,
                 "theme_id": theme_id,
                 "include_cross_book": include_cross_book,
                 "tags": tags,
                 "has_theme_filter": has_theme_filter,
-                "themes": list(themes.values("id", "name", "tokens", "is_prior", "is_ai_suggested")),
+                "themes": list(
+                    themes.values(
+                        "id",
+                        "slug",
+                        "name",
+                        "rationale",
+                        "template_key",
+                        "tokens",
+                        "is_prior",
+                        "is_ai_suggested",
+                    )
+                ),
             },
             status=status.HTTP_200_OK,
         )
@@ -245,7 +249,7 @@ class EbookThemeListView(APIView):
 
 class EbookThemeDetailView(APIView):
     def get(self,request,ebookId,themeId):
-        theme = EbookThemeModel.objects.filter(ebook__id=ebookId,id=themeId).first()
+        theme = EbookThemeModel.objects.filter(ebook__id=ebookId, ebook__user=request.user, id=themeId).first()
 
         if not theme:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -254,7 +258,10 @@ class EbookThemeDetailView(APIView):
             {
                 "theme": {
                     "id": theme.id,
+                    "slug": theme.slug,
                     "name": theme.name,
+                    "rationale": theme.rationale,
+                    "template_key": theme.template_key,
                     "tokens": theme.tokens,
                     "is_prior": theme.is_prior,
                     "is_ai_suggested": theme.is_ai_suggested,
@@ -265,12 +272,12 @@ class EbookThemeDetailView(APIView):
 
 
 class EbookPreviewView(APIView):
-    permission_classes=[AllowAny]
     # view the ebook pdf
 
     def get(self,request,ebookId):
         query = request.query_params
         theme_id = query.get("theme_id")
+        template_key_override = query.get("template_key")
         blocks_qs = ChapterBlock.objects.order_by("order", "id")
 
         chapters_qs = (
@@ -281,8 +288,7 @@ class EbookPreviewView(APIView):
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
 
         ebook = (
-            # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
-            Ebook.objects.filter(id=ebookId)
+            Ebook.objects.filter(id=ebookId, user=request.user)
             .prefetch_related(
                 Prefetch("chapters", queryset=chapters_qs),
                 Prefetch("ebook_themes", queryset=themes_qs),
@@ -297,28 +303,29 @@ class EbookPreviewView(APIView):
         if theme_id:
             selected_theme = next((t for t in themes if str(t.id) == str(theme_id)), None)
             if not selected_theme:
-                selected_theme = EbookThemeModel.objects.filter(id=theme_id).first()
+                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by=request.user).first()
         if not selected_theme:
             selected_theme = next((t for t in themes if t.is_prior), None) or (themes[0] if themes else None)
 
         theme_data = selected_theme.tokens if selected_theme else {}
+        template_path = _resolve_theme_template(selected_theme, template_key_override)
 
         normalised = normalise_db_ebook(ebook).model_dump()
 
         html = render_to_string(
-            "ebooks/themes/minimalist_html_theme.html",
+            template_path,
             {"book":normalised,"tokens":theme_data}
         )
         return HttpResponse(html, content_type="text/html; charset=utf-8")
 
 
 class EbookDownloadView(APIView):
-    permission_classes=[AllowAny]
     # view the ebook pdf
 
     def get(self,request,ebookId):
         query = request.query_params
         theme_id = query.get("theme_id")
+        template_key_override = query.get("template_key")
         blocks_qs = ChapterBlock.objects.order_by("order", "id")
 
         chapters_qs = (
@@ -328,8 +335,7 @@ class EbookDownloadView(APIView):
 
         themes_qs = EbookThemeModel.objects.order_by("-is_prior", "-is_ai_suggested", "-created_at")
         ebook = (
-            # Ebook.objects.filter(id=ebookId,user__id=request.user.id)
-            Ebook.objects.filter(id=ebookId)
+            Ebook.objects.filter(id=ebookId, user=request.user)
             .prefetch_related(
                 Prefetch("chapters", queryset=chapters_qs),
                 Prefetch("ebook_themes", queryset=themes_qs),
@@ -344,16 +350,17 @@ class EbookDownloadView(APIView):
         if theme_id:
             selected_theme = next((t for t in themes if str(t.id) == str(theme_id)), None)
             if not selected_theme:
-                selected_theme = EbookThemeModel.objects.filter(id=theme_id).first()
+                selected_theme = EbookThemeModel.objects.filter(id=theme_id, created_by=request.user).first()
         if not selected_theme:
             selected_theme = next((t for t in themes if t.is_prior), None) or (themes[0] if themes else None)
 
         theme_data = selected_theme.tokens if selected_theme else {}
+        template_path = _resolve_theme_template(selected_theme, template_key_override)
 
         normalised = normalise_db_ebook(ebook).model_dump()
 
         html = render_to_string(
-            "ebooks/themes/minimalist_html_theme.html",
+            template_path,
             {"book":normalised,"tokens":theme_data}
         )
 

@@ -196,7 +196,15 @@ class ThemeOption(BaseModel):
     slug: str = Field(min_length=2, max_length=64)
     name: str = Field(min_length=2, max_length=80)
     rationale: str = Field(max_length=240, description="Why this fits persona, domain, and book vibe")
-    template_key: Literal["minimalist"] = Field(
+    template_key: Literal[
+        "minimalist",
+        "editorial",
+        "technical",
+        "atelier",
+        "noir",
+        "academic",
+        "nordic",
+    ] = Field(
         default="minimalist",
         description="Layout template family; expand Literal as new layouts ship",
     )

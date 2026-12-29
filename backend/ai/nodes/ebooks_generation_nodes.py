@@ -10,6 +10,7 @@ from typing import Literal
 from django.db import close_old_connections
 from django.db.models import Prefetch
 from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT,THEME_GENERATE_PROMPT
+from apps.ebooks.sockets.emitter import worker_sio
 
 def context_node(state:EbookGraphState):
     
@@ -304,6 +305,11 @@ def chapter_node(state: EbookGraphState):
     chapter.status = EbookChapter.Status.GENERATING
     chapter.attempt_count = (chapter.attempt_count or 0) + 1
     chapter.save(update_fields=["status", "attempt_count", "updated_at"])
+    worker_sio.emit(
+        "chapter_status",
+        {"ebook_id": ebook_id, "order": chapter.order, "name": chapter.name, "status": chapter.status},
+        room=f"room_{ebook_id}",
+    )
 
     raw_outline = chapter.ebook.outline
     outline_items = raw_outline if isinstance(raw_outline, list) else []
@@ -361,6 +367,12 @@ def chapter_node(state: EbookGraphState):
                 status=Ebook.Status.DRAFTING,
             )
 
+        worker_sio.emit(
+            "chapter_status",
+            {"ebook_id": ebook_id, "order": chapter.order, "name": chapter.name, "status": EbookChapter.Status.COMPLETED},
+            room=f"room_{ebook_id}",
+        )
+
         return {
             "stage": "drafting_chapters",
             "current_chapter_order": chapter.order + 1,
@@ -372,6 +384,11 @@ def chapter_node(state: EbookGraphState):
         chapter.failed_count = (chapter.failed_count or 0) + 1
         chapter.last_error = str(exc)
         chapter.save(update_fields=["status", "failed_count", "last_error", "updated_at"])
+        worker_sio.emit(
+            "chapter_status",
+            {"ebook_id": ebook_id, "order": chapter.order, "name": chapter.name, "status": chapter.status, "error": str(exc)},
+            room=f"room_{ebook_id}",
+        )
 
         return {
             "stage": "failed",
