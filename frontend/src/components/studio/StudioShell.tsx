@@ -11,6 +11,7 @@ interface StudioShellProps {
   onSelectSection: (section: StudioNavSection) => void;
   totalSources: number;
   totalChunks: number;
+  totalBooks: number;
   personaSynced: boolean;
   onQuickAddSource: () => void;
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export function StudioShell({
   onSelectSection,
   totalSources,
   totalChunks,
+  totalBooks,
   personaSynced,
   onQuickAddSource,
   children,
@@ -36,6 +38,7 @@ export function StudioShell({
         onSelectSection={onSelectSection}
         totalSources={totalSources}
         totalChunks={totalChunks}
+        totalBooks={totalBooks}
         personaSynced={personaSynced}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}

@@ -39,6 +39,8 @@ export function EbookReaderThemeStudio({
   onBackToStudio,
 }: EbookReaderThemeStudioProps) {
   const [themes, setThemes] = useState<EbookThemeItem[]>([]);
+  const [themesError, setThemesError] = useState<string | null>(null);
+  const [usingFallbackThemes, setUsingFallbackThemes] = useState(false);
   const [includeCrossBook, setIncludeCrossBook] = useState(false);
   const [loadingThemes, setLoadingThemes] = useState(true);
   const [selectedThemeId, setSelectedThemeId] = useState<number | null>(null);
@@ -52,19 +54,33 @@ export function EbookReaderThemeStudio({
   const loadThemes = useCallback(
     async (crossBook: boolean) => {
       setLoadingThemes(true);
-      const res = await fetchEbookThemes(ebookId, crossBook);
+      setThemesError(null);
+      setUsingFallbackThemes(false);
+
+      let res = await fetchEbookThemes(ebookId, crossBook);
+      if (res.ok && res.themes.length === 0 && !crossBook) {
+        const fallback = await fetchEbookThemes(ebookId, true);
+        if (fallback.ok && fallback.themes.length > 0) {
+          res = fallback;
+          setUsingFallbackThemes(true);
+        }
+      }
+
       setLoadingThemes(false);
 
-      if (res.ok) {
-        setThemes(res.themes);
-        if (res.themes.length > 0) {
-          setSelectedThemeId((prev) => {
-            if (prev && res.themes.some((t) => t.id === prev)) return prev;
-            const prior = res.themes.find((t) => t.is_prior) ?? res.themes[0];
-            setSelectedTemplateKey(prior.template_key || "minimalist");
-            return prior.id;
-          });
-        }
+      if (!res.ok) {
+        setThemesError(res.error || "Could not load themes.");
+        return;
+      }
+
+      setThemes(res.themes);
+      if (res.themes.length > 0) {
+        setSelectedThemeId((prev) => {
+          if (prev && res.themes.some((t) => t.id === prev)) return prev;
+          const prior = res.themes.find((t) => t.is_prior) ?? res.themes[0];
+          setSelectedTemplateKey(prior.template_key || "minimalist");
+          return prior.id;
+        });
       }
     },
     [ebookId]
@@ -172,14 +188,24 @@ export function EbookReaderThemeStudio({
             </button>
           </div>
 
+          {usingFallbackThemes && !includeCrossBook && (
+            <div className="border border-[#00497F] bg-[#EFF6FF] px-3 py-2 font-sans text-[11px] text-[#00497F]">
+              Showing your saved studio themes for this book.
+            </div>
+          )}
+
           {loadingThemes ? (
             <div className="flex items-center gap-2 py-6 font-mono text-xs text-[#474743]">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>Loading themes...</span>
             </div>
+          ) : themesError ? (
+            <div className="border border-[#BA1A1A] bg-[#FFDAD6] p-3 font-sans text-xs text-[#93000A]">
+              {themesError}
+            </div>
           ) : themes.length === 0 ? (
             <div className="border border-[#E4E2DD] bg-[#FBF9F4] p-3 font-sans text-xs text-[#474743]">
-              No custom color themes found for this book yet—using the clean default style. You can still switch layouts below!
+              Using the clean default theme. You can switch page layout styles below!
             </div>
           ) : (
             <div className="max-h-[400px] space-y-2.5 overflow-y-auto pr-1">
@@ -316,7 +342,7 @@ export function EbookReaderThemeStudio({
             )}
           </div>
 
-          <div className="relative min-h-[680px] flex-1 bg-[#EAE8E3] p-3">
+          <div className="relative min-h-[760px] flex-1 bg-[#EAE8E3] p-3">
             {previewError ? (
               <div className="border-2 border-[#BA1A1A] bg-[#FFDAD6] p-4 font-sans text-xs text-[#93000A]">
                 {previewError}
@@ -325,7 +351,7 @@ export function EbookReaderThemeStudio({
               <iframe
                 title={`Preview of ${ebookTitle}`}
                 srcDoc={previewHtml}
-                className="h-[680px] w-full border-2 border-[#1B1C19] bg-white shadow-[3px_3px_0px_#1B1C19]"
+                className="h-[78vh] min-h-[740px] w-full border-2 border-[#1B1C19] bg-white shadow-[3px_3px_0px_#1B1C19]"
               />
             )}
           </div>

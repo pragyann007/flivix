@@ -22,9 +22,13 @@ export function StudioTopbar({
   const breadcrumbLabel =
     activeSection === "ebooks"
       ? "BOOK STUDIO / 03 · WRITE & DESIGN"
-      : activeSection === "knowledge"
-        ? "BOOK STUDIO / 01 · YOUR NOTES & FILES"
-        : "BOOK STUDIO / 02 · WRITING VOICE";
+      : activeSection === "library"
+        ? "BOOK STUDIO / MY BOOKS"
+        : activeSection === "reader"
+          ? "BOOK STUDIO / READER & THEMES"
+          : activeSection === "knowledge"
+            ? "BOOK STUDIO / 01 · NOTES & FILES"
+            : "BOOK STUDIO / 02 · WRITING VOICE";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b-2 border-[#1B1C19] bg-[#FBF9F4] px-4 sm:px-6 lg:px-8">

@@ -3,11 +3,16 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Database, LogOut, Sparkles, X } from "lucide-react";
+import { BookOpen, Database, Eye, FolderOpen, LogOut, Sparkles, X } from "lucide-react";
 import { AuthSession, logout } from "@/lib/auth";
 import { CreatorAvatar } from "./CreatorAvatar";
 
-export type StudioNavSection = "knowledge" | "persona" | "ebooks";
+export type StudioNavSection =
+  | "knowledge"
+  | "persona"
+  | "ebooks"
+  | "library"
+  | "reader";
 
 interface StudioSidebarProps {
   session: AuthSession;
@@ -15,6 +20,7 @@ interface StudioSidebarProps {
   onSelectSection: (section: StudioNavSection) => void;
   totalSources: number;
   totalChunks: number;
+  totalBooks: number;
   personaSynced: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -26,6 +32,7 @@ export function StudioSidebar({
   onSelectSection,
   totalSources,
   totalChunks,
+  totalBooks,
   personaSynced,
   mobileOpen,
   onCloseMobile,
@@ -73,17 +80,17 @@ export function StudioSidebar({
         {/* Studio Navigation Stages */}
         <div className="px-3.5 pt-5">
           <div className="mb-2.5 px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#474743]">
-            01–03 STUDIO FLOW
+            WORKSPACE
           </div>
 
-          <nav aria-label="Studio workspace stages" className="space-y-2.5">
+          <nav aria-label="Studio workspace stages" className="space-y-2">
             <button
               type="button"
               onClick={() => {
                 onSelectSection("knowledge");
                 onCloseMobile();
               }}
-              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-150 ${
                 activeSection === "knowledge"
                   ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
                   : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
@@ -91,7 +98,7 @@ export function StudioSidebar({
             >
               <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
                 <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>01 · Your Notes &amp; Files</span>
+                <span>01 · Notes &amp; Files</span>
               </span>
             </button>
 
@@ -101,7 +108,7 @@ export function StudioSidebar({
                 onSelectSection("persona");
                 onCloseMobile();
               }}
-              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-150 ${
                 activeSection === "persona"
                   ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
                   : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
@@ -113,14 +120,13 @@ export function StudioSidebar({
               </span>
             </button>
 
-            {/* Active Ebook Studio */}
             <button
               type="button"
               onClick={() => {
                 onSelectSection("ebooks");
                 onCloseMobile();
               }}
-              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-100 ${
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-150 ${
                 activeSection === "ebooks"
                   ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
                   : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
@@ -132,6 +138,51 @@ export function StudioSidebar({
               </span>
               <span className="rounded-[2px] border border-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#14532D]">
                 LIVE
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection("library");
+                onCloseMobile();
+              }}
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-150 ${
+                activeSection === "library"
+                  ? "bg-[#93000B] text-white shadow-[3px_3px_0px_#1B1C19]"
+                  : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
+              <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
+                <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>My Books</span>
+              </span>
+              <span
+                className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[9px] font-semibold tabular-nums ${
+                  activeSection === "library"
+                    ? "border-white/40 bg-white/15 text-white"
+                    : "border-[#1B1C19] bg-[#F5F3EE] text-[#1B1C19]"
+                }`}
+              >
+                {totalBooks}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection("reader");
+                onCloseMobile();
+              }}
+              className={`flex w-full cursor-pointer items-center justify-between border-2 border-[#1B1C19] px-3 py-2.5 text-left transition-all duration-150 ${
+                activeSection === "reader"
+                  ? "bg-[#166534] text-white shadow-[3px_3px_0px_#1B1C19]"
+                  : "bg-[#FFFFFF] text-[#1B1C19] hover:bg-[#EAE8E3]"
+              }`}
+            >
+              <span className="flex items-center gap-2.5 font-sans text-xs font-semibold">
+                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Reader &amp; Themes</span>
               </span>
             </button>
           </nav>

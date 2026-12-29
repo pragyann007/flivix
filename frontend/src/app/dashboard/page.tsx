@@ -85,6 +85,7 @@ export default function DashboardPage() {
   const [isEditingPersona, setIsEditingPersona] = useState(false);
   const [savingPersona, setSavingPersona] = useState(false);
   const [personaNotice, setPersonaNotice] = useState<string | null>(null);
+  const [totalBooks, setTotalBooks] = useState(0);
 
   const loadDashboardData = useCallback(async (userId: number) => {
     setLoadingSources(true);
@@ -246,6 +247,7 @@ export default function DashboardPage() {
       onSelectSection={setActiveSection}
       totalSources={sources.length}
       totalChunks={totalChunks}
+      totalBooks={totalBooks}
       personaSynced={personaSynced}
       onQuickAddSource={() => {
         setActiveSection("knowledge");
@@ -253,9 +255,31 @@ export default function DashboardPage() {
         setIngestError(null);
       }}
     >
-      <div className="mx-auto w-full max-w-6xl">
-        {/* SECTION 03: Interactive E-book Studio */}
-        {activeSection === "ebooks" && <EbookStudioWorkspace />}
+      <div className="w-full">
+        {/* SECTION 03 / LIBRARY / READER: Interactive E-book Studio */}
+        {(activeSection === "ebooks" ||
+          activeSection === "library" ||
+          activeSection === "reader") && (
+          <EbookStudioWorkspace
+            activeView={
+              activeSection === "library"
+                ? "library"
+                : activeSection === "reader"
+                  ? "reader"
+                  : "studio"
+            }
+            onChangeView={(view) =>
+              setActiveSection(
+                view === "library"
+                  ? "library"
+                  : view === "reader"
+                    ? "reader"
+                    : "ebooks"
+              )
+            }
+            onBooksCountChange={setTotalBooks}
+          />
+        )}
 
         {/* SECTION 01: Focused Knowledge Base View */}
         {activeSection === "knowledge" && (

@@ -5,8 +5,6 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  Eye,
-  FolderOpen,
   Loader2,
   Paperclip,
   Plus,
@@ -186,14 +184,23 @@ function getStatusPillClass(status: string): string {
   }
 }
 
-export function EbookStudioWorkspace() {
+interface EbookStudioWorkspaceProps {
+  activeView: WorkspaceView;
+  onChangeView: (view: WorkspaceView) => void;
+  onBooksCountChange?: (count: number) => void;
+}
+
+export function EbookStudioWorkspace({
+  activeView: viewMode,
+  onChangeView: setViewMode,
+  onBooksCountChange,
+}: EbookStudioWorkspaceProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const activeEbookIdRef = useRef<number | null>(null);
 
-  // View & Library state
-  const [viewMode, setViewMode] = useState<WorkspaceView>("studio");
+  // Library state
   const [ebooksList, setEbooksList] = useState<EbookListItem[]>([]);
   const [loadingLibrary, setLoadingLibrary] = useState(false);
   const [libraryError, setLibraryError] = useState<string | null>(null);
@@ -267,7 +274,8 @@ export function EbookStudioWorkspace() {
       return;
     }
     setEbooksList(res.ebooks);
-  }, []);
+    onBooksCountChange?.(res.ebooks.length);
+  }, [onBooksCountChange]);
 
   useEffect(() => {
     void loadLibrary();
@@ -363,7 +371,7 @@ export function EbookStudioWorkspace() {
         setViewMode("reader");
       }, 650);
     },
-    [activeBookTitle, appendMessage, loadLibrary]
+    [activeBookTitle, appendMessage, loadLibrary, setViewMode]
   );
 
   const handleFailure = useCallback(
@@ -723,90 +731,91 @@ export function EbookStudioWorkspace() {
       0
     ) ?? 0;
 
+  const readerBook = useMemo(() => {
+    if (activeEbookId) {
+      return { id: activeEbookId, title: activeBookTitle };
+    }
+    const latestCompleted = ebooksList.find((b) => b.status === "completed");
+    if (latestCompleted) {
+      return {
+        id: latestCompleted.id,
+        title: latestCompleted.title || `Book #${latestCompleted.id}`,
+      };
+    }
+    return null;
+  }, [activeEbookId, activeBookTitle, ebooksList]);
+
   return (
     <div className="space-y-5">
-      {/* Top Studio Header & Navigation Tabs */}
+      {/* Top Studio Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#1B1C19] pb-4">
         <div>
           <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#93000B]">
-            BOOK STUDIO
+            {viewMode === "library"
+              ? "YOUR LIBRARY"
+              : viewMode === "reader"
+                ? "READER & DESIGN STUDIO"
+                : "BOOK STUDIO"}
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold text-[#1B1C19] sm:text-3xl">
-            Write &amp; Design Your Book
+            {viewMode === "library"
+              ? "My Books"
+              : viewMode === "reader"
+                ? "Preview, Pick a Theme & Export PDF"
+                : "Write & Design Your Book"}
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* View Mode Switcher */}
-          <div className="inline-flex border-2 border-[#1B1C19] bg-[#F5F3EE] p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("studio")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
-                viewMode === "studio"
-                  ? "bg-[#93000B] text-white"
-                  : "text-[#1B1C19] hover:bg-[#EAE8E3]"
-              }`}
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Studio</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode("library");
-                void loadLibrary();
-              }}
-              className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
-                viewMode === "library"
-                  ? "bg-[#93000B] text-white"
-                  : "text-[#1B1C19] hover:bg-[#EAE8E3]"
-              }`}
-            >
-              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>My Books ({ebooksList.length})</span>
-            </button>
-            {activeEbookId && isCompleted && (
-              <button
-                type="button"
-                onClick={() => setViewMode("reader")}
-                className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
-                  viewMode === "reader"
-                    ? "bg-[#166534] text-white"
-                    : "text-[#14532D] hover:bg-[#DCFCE7]"
-                }`}
-              >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reader &amp; Themes</span>
-              </button>
-            )}
-          </div>
-
-          <div
-            className={`inline-flex items-center gap-2 border-2 border-[#1B1C19] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase ${
-              socketConnected
-                ? "bg-[#DCFCE7] text-[#14532D]"
-                : "bg-[#FEF3C7] text-[#78350F]"
-            }`}
-          >
-            {socketConnected ? (
-              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{socketConnected ? "Live Sync" : "Reconnecting..."}</span>
-          </div>
+        <div
+          className={`inline-flex items-center gap-2 border-2 border-[#1B1C19] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase ${
+            socketConnected
+              ? "bg-[#DCFCE7] text-[#14532D]"
+              : "bg-[#FEF3C7] text-[#78350F]"
+          }`}
+        >
+          {socketConnected ? (
+            <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>{socketConnected ? "Live Sync" : "Reconnecting..."}</span>
         </div>
       </div>
 
       {/* VIEW 1: DEDICATED READER & THEME STUDIO */}
-      {viewMode === "reader" && activeEbookId && (
-        <EbookReaderThemeStudio
-          ebookId={activeEbookId}
-          ebookTitle={activeBookTitle}
-          onBackToStudio={() => setViewMode("studio")}
-        />
-      )}
+      {viewMode === "reader" &&
+        (readerBook ? (
+          <EbookReaderThemeStudio
+            ebookId={readerBook.id}
+            ebookTitle={readerBook.title}
+            onBackToStudio={() => setViewMode("studio")}
+          />
+        ) : (
+          <div className="border-2 border-[#1B1C19] bg-[#FFFFFF] p-8 text-center shadow-[4px_4px_0px_#1B1C19]">
+            <h2 className="font-display text-xl font-bold text-[#1B1C19]">
+              No finished book selected yet
+            </h2>
+            <p className="mt-2 font-sans text-sm text-[#474743]">
+              Open a completed book from My Books or finish writing one in Book Studio to preview themes and export your PDF.
+            </p>
+            <div className="mt-4 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setViewMode("library")}
+                className="cursor-pointer border-2 border-[#1B1C19] bg-[#F5F3EE] px-4 py-2 font-mono text-xs font-semibold uppercase text-[#1B1C19] hover:bg-[#EAE8E3]"
+              >
+                Browse My Books
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("studio")}
+                className="cursor-pointer border-2 border-[#1B1C19] bg-[#93000B] px-4 py-2 font-mono text-xs font-semibold uppercase text-white hover:bg-[#B91C1C]"
+              >
+                Start a New Book
+              </button>
+            </div>
+          </div>
+        ))}
 
       {/* VIEW 2: MY BOOKS LIBRARY WITH CLIENT-SIDE FILTERING */}
       {viewMode === "library" && (
@@ -1309,17 +1318,8 @@ export function EbookStudioWorkspace() {
             </form>
           </section>
 
-          {/* Consolidated Right Sidebar: HUD Minimap + Book Progress + Live Chapters */}
+          {/* Consolidated Right Sidebar: Book Progress + Live Chapters + Compact HUD Minimap */}
           <aside className="space-y-4 xl:col-span-4">
-            {/* Compact HUD-style Floorplan Minimap */}
-            <WorkflowMap
-              compact
-              activeStation={activeStation}
-              completedStations={completedStations}
-              isWaitingHitl={isWaitingHitl}
-              isCompleted={isCompleted}
-            />
-
             {/* Book Progress & Chapters Card */}
             <div className="border-2 border-[#1B1C19] bg-[#FFFFFF] p-4 shadow-[4px_4px_0px_#1B1C19]">
               <div className="flex items-center justify-between border-b-2 border-[#E4E2DD] pb-3">
@@ -1433,6 +1433,15 @@ export function EbookStudioWorkspace() {
                 </div>
               )}
             </div>
+
+            {/* Compact HUD-style Floorplan Minimap */}
+            <WorkflowMap
+              compact
+              activeStation={activeStation}
+              completedStations={completedStations}
+              isWaitingHitl={isWaitingHitl}
+              isCompleted={isCompleted}
+            />
           </aside>
         </div>
       )}
