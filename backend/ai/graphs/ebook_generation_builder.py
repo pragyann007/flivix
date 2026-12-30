@@ -16,6 +16,7 @@ from ai.nodes.ebooks_generation_nodes import (
     outline_node,
     chapter_node,
     human_feedback_node,
+    conditional_router_after_context,
     conditional_router_after_outline,
     conditional_router_after_chapter,
     theme_generate_node
@@ -33,7 +34,14 @@ builder.add_node("generate_theme",theme_generate_node)
 
 # Add edges
 builder.add_edge(START, "context_generate_node")
-builder.add_edge("context_generate_node", "outline_generate_node")
+builder.add_conditional_edges(
+    "context_generate_node",
+    conditional_router_after_context,
+    {
+        "outline": "outline_generate_node",
+        "end": END,
+    },
+)
 builder.add_edge("outline_generate_node", "human_feedback_node")
 builder.add_conditional_edges(
     "human_feedback_node",

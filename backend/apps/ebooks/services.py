@@ -104,7 +104,7 @@ async def _stream_ebook_graph(initial_state, config, room_id, ebook_id,is_hitl:b
             )
         else:
             state_values = state_snapshot.values if isinstance(state_snapshot.values, dict) else {}
-            if state_values.get("stage") == "failed":
+            if state_values.get("stage") in ("failed", "blocked"):
                 print("STEP3 FAIL",state_values)
                 await _update_ebook(ebook_id, status=Ebook.Status.FAILED)
                 worker_sio.emit(

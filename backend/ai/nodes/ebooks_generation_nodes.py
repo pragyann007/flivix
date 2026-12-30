@@ -168,6 +168,12 @@ def human_feedback_node(state: EbookGraphState):
         raise ValueError(f"Invalid human_feedback payload: {feedback}")
     
 
+def conditional_router_after_context(state: EbookGraphState) -> Literal["outline", "end"]:
+    if state.get("stage") == "blocked":
+        return "end"
+    return "outline"
+
+
 def conditional_router_after_outline(state:EbookGraphState)->Literal["approve","revise"]:  
     
     if state["human_stage"] == "outline_approved":
