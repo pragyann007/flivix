@@ -273,7 +273,7 @@ class EbookThemeDetailView(APIView):
 
 class EbookPreviewView(APIView):
     # view the ebook pdf
-
+    
     def get(self,request,ebookId):
         query = request.query_params
         theme_id = query.get("theme_id")
