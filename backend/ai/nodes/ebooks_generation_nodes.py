@@ -3,7 +3,7 @@ from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock,EbookThemeModel
 from apps.knowledge.models import DigitalPersona,KnowledgeChunk,KnowledgeSource
 from pgvector.django import CosineDistance
 from apps.knowledge.service import embed_query
-from ai.ai_models import outline_generate_model,chapter_generate_model,theme_generate_model
+from ai.ai_models import outline_generate_model,chapter_generate_model,theme_generate_model,prompt_judge,chunk_judge
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.types import interrupt
 from typing import Literal
@@ -11,51 +11,62 @@ from django.db import close_old_connections
 from django.db.models import Prefetch
 from ai.prompts.ebook_generate import CREATE_OUTLINE_PROMPT,CHAPTER_DRAFT_PROMPT,THEME_GENERATE_PROMPT
 from apps.ebooks.sockets.emitter import worker_sio
-
-def context_node(state:EbookGraphState):
+from ai.guardrails.chapter_output import filter_retrieved_chunks,check_user_prompt
+def context_node(state: EbookGraphState):
     
-    """Prepeares and updates the state with the latest user query based data with all tyhe ocntext and sources.
-    It is like a retrival phase in rag system
 
-    """
-    from apps.ebooks.models import Ebook,EbookChapter,ChapterBlock
     close_old_connections()
-    ebook_id = state["ebook_id"]
-    user_id = state["user_id"]    
-
-    user_persona = DigitalPersona.objects.filter(user__id = user_id).first()
-    
-    # ebook = Ebook.objects.get(pk=ebook_id)
-
-    # user_prompt = ebook.prompt
+    user_id = state["user_id"]
     user_prompt = state["user_prompt"]
-    
+    user_persona = DigitalPersona.objects.filter(user__id=user_id).first()
+
+    # 1. Prompt guard
+    prompt_check = check_user_prompt(user_prompt, judge_model=prompt_judge)
+    if prompt_check.blocked:
+        return {
+            "stage": "blocked",
+            "last_error": f"Prompt rejected ({prompt_check.category}).",
+        }
+
+    # 2. Vector retrieval (skip quarantined chunks)
     query = embed_query(user_prompt)
-    
-    # from the users input prompt now query the vector db find top k elements and prepeare the retrrived context summmary 
-    
-    top_chunks = (
-            KnowledgeChunk.objects.select_related("source")
-            .filter(source__user__id=user_id)
-            .annotate(distance=CosineDistance("embedding", query))
-            .order_by("distance")[:5]
-        )
-   
-    formated_chunks = [f" Source : {chunk.source.title} \n Content: {chunk.content.strip()} " for chunk in top_chunks]
-    
-    context = "Context for this generation is:\n\n" + "\n\n---\n\n".join(formated_chunks) if formated_chunks else ""
+    top_chunks = list(
+        KnowledgeChunk.objects.select_related("source")
+        .filter(source__user__id=user_id, is_quarantined=False)
+        .annotate(distance=CosineDistance("embedding", query))
+        .order_by("distance")[:5]
+    )
 
-    
+    # 3. Context guard + quarantine in PG (no hard delete)
+    def _quarantine(chunk_ids: list[str], reasons: dict[str, str]) -> None:
+        for cid in chunk_ids:
+            KnowledgeChunk.objects.filter(pk=cid).update(
+                is_quarantined=True,
+                quarantine_reason=reasons.get(cid, "indirect_injection"),
+            )
+
+    safe_chunks, _chunk_metrics = filter_retrieved_chunks(
+        top_chunks,
+        judge_model=chunk_judge,
+        quarantine_fn=_quarantine,
+    )
+
+    formatted_chunks = [
+        f"Source: {c.source.title}\nContent: {c.content.strip()}"
+        for c in safe_chunks
+    ]
+    context = (
+        "Context for this generation is:\n\n" + "\n\n---\n\n".join(formatted_chunks)
+        if formatted_chunks
+        else ""
+    )
+
     persona_summary = user_persona.current_persona if user_persona else ""
-    
-    print("CONTEXT NODE :::: ",persona_summary)
-
-    return {"persona_summary":persona_summary,"retreived_context_summary":context,"stage":"context_ready"}
-
-
-
-
-
+    return {
+        "persona_summary": persona_summary,
+        "retreived_context_summary": context,
+        "stage": "context_ready",
+    }
 # model for generations
     
 import json
@@ -396,8 +407,7 @@ def chapter_node(state: EbookGraphState):
             "last_error": str(exc),
             "retry_count": (state.get("retry_count") or 0) + 1,
         }
-    
-    
+
     
     
     

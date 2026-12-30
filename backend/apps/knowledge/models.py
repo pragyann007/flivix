@@ -31,22 +31,27 @@ class KnowledgeSource(models.Model):
     def __str__(self):
         return self.title or f"Source {self.pk}"
 
-
 class KnowledgeChunk(models.Model):
     source = models.ForeignKey(
-        KnowledgeSource,on_delete=models.CASCADE,related_name="chunks"
+        KnowledgeSource, on_delete=models.CASCADE, related_name="chunks"
     )
 
     chunk_index = models.PositiveIntegerField()
     content = models.TextField()
-    embedding = VectorField(dimensions=3072,null=True,blank=True,default=None
-)
+    embedding = VectorField(dimensions=3072, null=True, blank=True, default=None)
+
+    # Quarantine / guardrail metadata (never hard-delete on LLM judge output alone)
+    is_quarantined = models.BooleanField(default=False, db_index=True)
+    quarantine_reason = models.CharField(max_length=100, blank=True, default="")
+    quarantined_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["chunk_index"]
-    
-        
+        indexes = [
+            models.Index(fields=["source", "is_quarantined"]),
+        ]
 
 class DigitalPersona(models.Model):
     current_persona = models.CharField(blank=True)
