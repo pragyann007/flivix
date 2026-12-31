@@ -28,6 +28,7 @@ import {
   HitlDecisionPayload,
   HitlInterruptPayload,
   HitlRequiredEvent,
+  retryEbookGeneration,
   startEbookGeneration,
   submitOutlineApproval,
 } from "@/lib/ebookApi";
@@ -220,6 +221,8 @@ export function EbookStudioWorkspace({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isWaitingHitl, setIsWaitingHitl] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [isFailed, setIsFailed] = useState(false);
+  const [retryingBookId, setRetryingBookId] = useState<number | null>(null);
   const [loadingStatusText, setLoadingStatusText] = useState<string>(
     "Preparing your book workspace..."
   );
@@ -379,6 +382,7 @@ export function EbookStudioWorkspace({
       setIsGenerating(false);
       setIsWaitingHitl(false);
       setSubmittingDecision(false);
+      setIsFailed(true);
       setLoadingStatusText("Generation stopped due to an issue.");
       appendMessage({
         sender: "system",
@@ -605,6 +609,53 @@ export function EbookStudioWorkspace({
     }
   };
 
+  const handleRetryBook = async (bookId: number, bookTitle?: string) => {
+    if (retryingBookId === bookId) return;
+    setRetryingBookId(bookId);
+    setLibraryError(null);
+
+    const socket = getSocket();
+    const res = await retryEbookGeneration({
+      ebookId: bookId,
+      socketId: socket.id,
+    });
+    setRetryingBookId(null);
+
+    if (!res.ok) {
+      setLibraryError(res.error || "Could not retry book.");
+      appendMessage({
+        sender: "system",
+        badge: "RETRY FAILED",
+        text: res.error || "Could not retry book.",
+      });
+      return;
+    }
+
+    setActiveEbookId(bookId);
+    if (bookTitle) setActiveBookTitle(bookTitle);
+    setIsFailed(false);
+    setIsCompleted(false);
+    setIsWaitingHitl(false);
+    setIsGenerating(true);
+    setActiveStation("pressroom");
+    setLoadingStatusText("Resuming from where it stopped...");
+    setViewMode("studio");
+
+    socket.emit("join_ebook_room", { ebook_id: bookId });
+
+    const detail = await fetchEbookStatus(bookId);
+    if (detail.ok && detail.chapters?.length) {
+      setChapters(detail.chapters);
+    }
+
+    void loadLibrary();
+    appendMessage({
+      sender: "press",
+      badge: "RETRYING FROM CHECKPOINT",
+      text: `Resuming "${bookTitle || activeBookTitle || `Book #${bookId}`}" from the last saved checkpoint and failed chapter.`,
+    });
+  };
+
   const handleStartGeneration = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedPrompt = prompt.trim();
@@ -614,6 +665,7 @@ export function EbookStudioWorkspace({
     setIsGenerating(true);
     setIsWaitingHitl(false);
     setIsCompleted(false);
+    setIsFailed(false);
     setHitlPayload(null);
     setHitlSubmittedDecision(null);
     setHitlError(null);
@@ -924,17 +976,36 @@ export function EbookStudioWorkspace({
                     <span className="font-mono text-[10px] text-[#474743]">
                       {book.actual_pages || book.desired_pages} pages
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleOpenBookFromLibrary(book)}
-                      className="cursor-pointer border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase text-[#1B1C19] hover:bg-[#93000B] hover:text-white"
-                    >
-                      {book.status === "completed"
-                        ? "Read & Pick Theme"
-                        : book.status === "paused"
-                          ? "Review Outline"
-                          : "Open Studio"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {book.status === "failed" && (
+                        <button
+                          type="button"
+                          disabled={retryingBookId === book.id}
+                          onClick={() => void handleRetryBook(book.id, book.title)}
+                          className="inline-flex cursor-pointer items-center gap-1 border-2 border-[#1B1C19] bg-[#93000B] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase text-white hover:bg-[#B91C1C] disabled:opacity-50"
+                        >
+                          {retryingBookId === book.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <RotateCcw className="h-3 w-3" />
+                          )}
+                          <span>
+                            {retryingBookId === book.id ? "Retrying..." : "Retry"}
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenBookFromLibrary(book)}
+                        className="cursor-pointer border-2 border-[#1B1C19] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase text-[#1B1C19] hover:bg-[#93000B] hover:text-white"
+                      >
+                        {book.status === "completed"
+                          ? "Read & Pick Theme"
+                          : book.status === "paused"
+                            ? "Review Outline"
+                            : "Open Studio"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1002,6 +1073,39 @@ export function EbookStudioWorkspace({
                   </div>
                 </div>
               ))}
+
+              {/* Retry Banner when current book failed */}
+              {isFailed && activeEbookId && !isGenerating && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#BA1A1A] bg-[#FFDAD6] px-4 py-3 text-[#93000A] shadow-[3px_3px_0px_#1B1C19]">
+                  <div>
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                      Book #{activeEbookId} Stopped
+                    </div>
+                    <p className="font-sans text-xs text-[#1B1C19]">
+                      Your progress is saved. Retry to continue from the failed chapter.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={retryingBookId === activeEbookId}
+                    onClick={() =>
+                      void handleRetryBook(activeEbookId, activeBookTitle)
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1B1C19] bg-[#93000B] px-4 py-2 font-mono text-xs font-semibold uppercase text-white hover:bg-[#B91C1C] disabled:opacity-50"
+                  >
+                    {retryingBookId === activeEbookId ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {retryingBookId === activeEbookId
+                        ? "Retrying..."
+                        : "Retry from Checkpoint"}
+                    </span>
+                  </button>
+                </div>
+              )}
 
               {/* Friendly Working / Loading Indicator */}
               {isGenerating && !isWaitingHitl && (

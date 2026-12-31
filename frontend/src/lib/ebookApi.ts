@@ -227,6 +227,51 @@ export async function submitOutlineApproval(params: {
   }
 }
 
+export async function retryEbookGeneration(params: {
+  ebookId: number;
+  socketId?: string;
+}): Promise<{ ok: boolean; message?: string; error?: string }> {
+  try {
+    const res = await authFetch(`/api/ebooks/${params.ebookId}/retry/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        socket_id: params.socketId,
+      }),
+    });
+
+    const data = (await res.json().catch(() => null)) as {
+      message?: string;
+      error?: string;
+      detail?: string;
+    } | null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error:
+          data?.error ||
+          data?.message ||
+          data?.detail ||
+          `Could not retry book (HTTP ${res.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      message: data?.message,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? `Connection error: ${err.message}`
+          : "Connection error while retrying book.",
+    };
+  }
+}
+
 export async function fetchEbookStatus(
   ebookId: number
 ): Promise<EbookStatusResponse> {

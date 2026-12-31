@@ -165,5 +165,86 @@ def resume_ebook(ebook_id,room_id,in_payload):
     asyncio.run(
         _stream_ebook_graph(initial_state=None,ebook_id=ebook_id,config=config,is_hitl=True,room_id=room_id,in_payload=in_payload)
     )
+
+
+async def _retry_failed_ebook_graph(ebook_id: int, room_id: str):
+    from .models import EbookChapter
+
+    db_uri = get_django_pg_uri()
+    config = {"configurable": {"thread_id": f"ebook_{ebook_id}"}}
+
+    def _reset_stuck_chapters():
+        close_old_connections()
+        try:
+            EbookChapter.objects.filter(
+                ebook_id=ebook_id,
+                status=EbookChapter.Status.GENERATING,
+            ).update(status=EbookChapter.Status.FAILED)
+        finally:
+            close_old_connections()
+
+    await sync_to_async(_reset_stuck_chapters, thread_sensitive=True)()
+
+    async with AsyncPostgresSaver.from_conn_string(db_uri) as checkpointer:
+        graph = get_ebook_graph(checkpointer=checkpointer)
+        state_snapshot = await graph.aget_state(config=config)
+        state_values = state_snapshot.values if isinstance(state_snapshot.values, dict) else {}
+
+        # If no checkpoint exists or outline hasn't been generated yet, restart from scratch
+        if not state_values or not state_values.get("total_chapters"):
+            def _load_ebook():
+                close_old_connections()
+                try:
+                    return Ebook.objects.get(id=ebook_id)
+                finally:
+                    close_old_connections()
+
+            ebook = await sync_to_async(_load_ebook, thread_sensitive=True)()
+            initial_state = EbookGraphState(
+                ebook_id=ebook.id,
+                user_id=ebook.user_id,
+                thread_id=f"ebook_{ebook.id}",
+                user_prompt=ebook.prompt,
+                source=ebook.source_context,
+                target_pages=ebook.desired_pages,
+                stage="init",
+            )
+            await _stream_ebook_graph(
+                initial_state=initial_state,
+                config=config,
+                room_id=room_id,
+                ebook_id=ebook_id,
+                is_hitl=False,
+                in_payload=None,
+            )
+            return
+
+        # If the graph ended after max chapter retries, rewind to chapter_node with existing state
+        if not state_snapshot.next:
+            await graph.aupdate_state(
+                config,
+                {
+                    "stage": "drafting_chapters",
+                    "retry_count": 0,
+                    "last_error": "",
+                },
+                as_node="generate_theme",
+            )
+
+        await _stream_ebook_graph(
+            initial_state=None,
+            config=config,
+            room_id=room_id,
+            ebook_id=ebook_id,
+            is_hitl=False,
+            in_payload=None,
+        )
+
+
+def retry_ebook(ebook_id: int, room_id: str):
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+    asyncio.run(_retry_failed_ebook_graph(ebook_id=ebook_id, room_id=room_id))
     
  

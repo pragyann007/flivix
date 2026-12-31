@@ -9,7 +9,7 @@ from knowledge.service import process_file,extract_text_from_file
 from django.db import transaction
 from django.http import HttpResponse
 from .models import Ebook,EbookChapter,ChapterBlock,EbookThemeModel
-from .tasks import generate_ebook_task,resume_generation
+from .tasks import generate_ebook_task,resume_generation,retry_generation
 from core.sockets import sio
 from asgiref.sync import async_to_sync
 from django.db.models import Prefetch
@@ -369,3 +369,36 @@ class EbookDownloadView(APIView):
         response["Content-Disposition"] = f'attachment; filename="ebook_{ebook.id}.pdf"'
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class EbookRetryView(APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def post(self, request, ebookId):
+        ebook = get_object_or_404(Ebook, id=ebookId, user__id=request.user.id)
+
+        if ebook.status != Ebook.Status.FAILED:
+            return Response(
+                {"error": f"Ebook is currently '{ebook.status}', only failed ebooks can be retried."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        socket_id = request.data.get("socket_id")
+        if socket_id:
+            try:
+                async_to_sync(sio.enter_room)(sid=socket_id, room=f"room_{ebook.id}")
+            except Exception:
+                pass
+
+        with transaction.atomic():
+            ebook.status = Ebook.Status.QUEUED
+            ebook.save(update_fields=["status", "updated_at"])
+            transaction.on_commit(lambda: retry_generation.delay(ebook.id))
+
+        return Response(
+            {
+                "message": "Retry queued from last checkpoint.",
+                "ebook_id": ebook.id,
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )

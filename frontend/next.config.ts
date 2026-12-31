@@ -75,6 +75,14 @@ const nextConfig: NextConfig = {
       destination: `${apiTarget}/api/ebooks/:id/outline_approval/`,
     },
     {
+      source: "/api/ebooks/:id/retry",
+      destination: `${apiTarget}/api/ebooks/:id/retry/`,
+    },
+    {
+      source: "/api/ebooks/:id/retry/",
+      destination: `${apiTarget}/api/ebooks/:id/retry/`,
+    },
+    {
       source: "/api/ebooks/:id/themes",
       destination: `${apiTarget}/api/ebooks/:id/themes/`,
     },

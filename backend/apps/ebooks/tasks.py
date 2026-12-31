@@ -1,7 +1,7 @@
 from celery import shared_task
 from django.db import close_old_connections
 from .models import Ebook
-from .services import generate_ebook,resume_ebook
+from .services import generate_ebook,resume_ebook,retry_ebook
 from celery import Task
 from apps.ebooks.sockets.emitter import worker_sio
 class EbookTask(Task):
@@ -60,3 +60,22 @@ def resume_generation(self, ebook_id, in_payload):
         close_old_connections()
 
     resume_ebook(ebook_id=ebook_id, room_id=room_id, in_payload=in_payload)
+
+
+@shared_task(
+    bind=True,
+    base=EbookTask,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    max_retries=3,
+)
+def retry_generation(self, ebook_id):
+    room_id = f"room_{ebook_id}"
+    close_old_connections()
+
+    try:
+        Ebook.objects.filter(id=ebook_id).update(status=Ebook.Status.DRAFTING)
+    finally:
+        close_old_connections()
+
+    retry_ebook(ebook_id=ebook_id, room_id=room_id)
