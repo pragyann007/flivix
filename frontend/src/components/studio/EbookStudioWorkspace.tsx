@@ -170,6 +170,26 @@ function describeStationArrival(station: WorkflowStationId): {
   }
 }
 
+function formatFriendlyFailureMessage(rawError?: string): string {
+  const msg = (rawError || "").trim();
+  if (!msg) {
+    return "Something went wrong while writing your book. Your progress is saved—please retry in a moment.";
+  }
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("503") ||
+    lower.includes("429") ||
+    lower.includes("unavailable") ||
+    lower.includes("resource_exhausted") ||
+    lower.includes("high demand") ||
+    lower.includes("rate limit") ||
+    lower.includes("quota")
+  ) {
+    return "The AI model is currently experiencing a traffic spike / rate limit. Your progress is saved—please wait a few seconds and click Retry.";
+  }
+  return msg;
+}
+
 function getStatusPillClass(status: string): string {
   switch (status) {
     case "completed":
@@ -222,6 +242,7 @@ export function EbookStudioWorkspace({
   const [isWaitingHitl, setIsWaitingHitl] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [isFailed, setIsFailed] = useState(false);
+  const [failedMessage, setFailedMessage] = useState<string | null>(null);
   const [retryingBookId, setRetryingBookId] = useState<number | null>(null);
   const [loadingStatusText, setLoadingStatusText] = useState<string>(
     "Preparing your book workspace..."
@@ -379,17 +400,17 @@ export function EbookStudioWorkspace({
 
   const handleFailure = useCallback(
     (errorMsg?: string) => {
+      const friendly = formatFriendlyFailureMessage(errorMsg);
       setIsGenerating(false);
       setIsWaitingHitl(false);
       setSubmittingDecision(false);
       setIsFailed(true);
+      setFailedMessage(friendly);
       setLoadingStatusText("Generation stopped due to an issue.");
       appendMessage({
         sender: "system",
         badge: "GENERATION ISSUE",
-        text:
-          errorMsg ||
-          "Something went wrong while writing your book. Please try again in a moment.",
+        text: friendly,
       });
       void loadLibrary();
     },
@@ -536,7 +557,8 @@ export function EbookStudioWorkspace({
       } else if (res.status === "completed") {
         handleCompletion(activeEbookId, res.title);
       } else if (res.status === "failed") {
-        handleFailure("Book generation could not be completed. Please try again.");
+        const chapterErr = res.chapters?.find((c) => c.status === "failed")?.last_error;
+        handleFailure(chapterErr);
       }
     }, 4000);
 
@@ -622,11 +644,13 @@ export function EbookStudioWorkspace({
     setRetryingBookId(null);
 
     if (!res.ok) {
-      setLibraryError(res.error || "Could not retry book.");
+      const errMsg = res.error || "Could not retry book.";
+      setLibraryError(errMsg);
+      setFailedMessage(errMsg);
       appendMessage({
         sender: "system",
         badge: "RETRY FAILED",
-        text: res.error || "Could not retry book.",
+        text: errMsg,
       });
       return;
     }
@@ -634,6 +658,7 @@ export function EbookStudioWorkspace({
     setActiveEbookId(bookId);
     if (bookTitle) setActiveBookTitle(bookTitle);
     setIsFailed(false);
+    setFailedMessage(null);
     setIsCompleted(false);
     setIsWaitingHitl(false);
     setIsGenerating(true);
@@ -1082,7 +1107,8 @@ export function EbookStudioWorkspace({
                       Book #{activeEbookId} Stopped
                     </div>
                     <p className="font-sans text-xs text-[#1B1C19]">
-                      Your progress is saved. Retry to continue from the failed chapter.
+                      {failedMessage ||
+                        "Your progress is saved. Retry to continue from the failed chapter."}
                     </p>
                   </div>
                   <button

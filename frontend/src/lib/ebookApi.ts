@@ -89,7 +89,12 @@ export interface EbookStatusResponse {
   actual_pages?: number;
   last_completed_chapter?: number;
   outline?: OutlineChapterItem[];
-  chapters?: Array<{ order: number; name: string; status: string }>;
+  chapters?: Array<{
+    order: number;
+    name: string;
+    status: string;
+    last_error?: string;
+  }>;
   error?: string;
 }
 
